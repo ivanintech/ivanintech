@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Blog | Iván In Tech",
+  // El layout raíz ya añade "| Iván In Tech" (title.template): aquí sólo el nombre de página.
+  // En openGraph/twitter sí va el título completo, que no pasa por el template.
+  title: "Blog",
   description:
     "Artículos y publicaciones de Iván Castro sobre inteligencia artificial, desarrollo web, datos y tecnología.",
   alternates: { canonical: "https://ivanintech.com/blog" },

@@ -74,7 +74,9 @@ projects = [
         'description': 'IvanInTech is my modern, full-stack web application meticulously crafted to share with community my strong passion with AI, met me, news AI, amazing resources, etc. And showcase advanced software development practices, seamless front-to-back integration, and the practical application of AI.',
         'technologies': ['ai-powered', 'docker', 'gemini-api', 'mysql', 'nextjs', 'personal-website', 'react', 'Python'],
         'imageUrl': None,
-        'videoUrl': 'https://raw.githubusercontent.com/ivanintech/ivanintech/main/ivan-in-tech-gif.gif',
+        # Servido desde /public/img: raw.githubusercontent.com se bloquea por ORB (nosniff)
+        # y además el GIF original pesa 9 MB. El WebM pesa ~440 KB.
+        'videoUrl': '/img/ivan-in-tech-gif.webm',
         'githubUrl': 'https://github.com/ivanintech/ivanintech',
         'liveUrl': None,
         'is_featured': False,

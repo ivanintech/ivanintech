@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidad | Iván In Tech',
+  // El layout raíz añade "| Iván In Tech" (title.template); no repetirlo aquí.
+  title: 'Política de Privacidad',
   description:
     'Cómo se recogen, usan y protegen tus datos personales en ivanintech.com, conforme al RGPD y la LOPDGDD.',
 };
