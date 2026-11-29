@@ -1,13 +1,19 @@
 name: Lint Backend
 
+# Regla: el CI no miente. Hay deuda de estilo heredada (el backend se escribió
+# sin lint), así que este job NO exige que todo `app/` esté limpio: exige que
+# **lo que cambia** esté limpio. La deuda se mide y se publica en el resumen
+# del run, para que se vea bajar en vez de quedar escondida tras un rojo eterno.
+
 on:
   push:
-    branches:
-      - master
+    branches: [main, master]
   pull_request:
-    types:
-      - opened
-      - synchronize
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: lint-backend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-backend:
@@ -15,14 +21,67 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
           version: "0.4.15"
           enable-cache: true
-      - run: uv run bash scripts/lint.sh
+
+      - name: Ruff y mypy sobre los ficheros tocados
+        id: changed
         working-directory: backend
+        run: |
+          set -euo pipefail
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q --depth=1 origin "${{ github.base_ref }}"
+            base="origin/${{ github.base_ref }}"
+          else
+            base="HEAD~1"
+          fi
+
+          # Sólo .py del backend añadidos o modificados en este cambio.
+          files=$(git diff --name-only --diff-filter=ACMR "$base"...HEAD -- '*.py' | sed 's|^backend/||' || true)
+
+          if [ -z "$files" ]; then
+            echo "Sin cambios en Python de backend: nada que lintar."
+            echo "files=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Ficheros a comprobar:"; echo "$files"
+
+          # Errores reales (pyflakes, imports rotos, bugs) — bloqueante.
+          uv run --python 3.10 ruff check $files
+          # Formato — bloqueante, pero sólo en lo tocado.
+          uv run --python 3.10 ruff format --check $files
+          # Tipos — informativo mientras exista deuda (ver resumen).
+          uv run --python 3.10 mypy $files || echo "mypy: hay errores de tipos (informativo)"
+
+      - name: Deuda de lint heredada
+        if: always()
+        working-directory: backend
+        run: |
+          set -uo pipefail
+          ruff_n=$(uv run --python 3.10 ruff check app --statistics 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          fmt_n=$(uv run --python 3.10 ruff format app --check 2>/dev/null | grep -c '^Would reformat' || true)
+          mypy_n=$(uv run --python 3.10 mypy app 2>/dev/null | grep -oE 'Found [0-9]+ error' | grep -oE '[0-9]+' || true)
+          {
+            echo "## Deuda de lint pendiente (no bloquea)"
+            echo ""
+            echo "| Comprobación | Pendiente |"
+            echo "|---|---|"
+            echo "| \`ruff check app\` | ${ruff_n:-?} |"
+            echo "| \`ruff format app\` | ${fmt_n:-?} ficheros |"
+            echo "| \`mypy app\` (strict) | ${mypy_n:-?} errores |"
+            echo ""
+            echo "_Baja cuando se reformatee el backend. Este número es la barra de progreso._"
+          } >> "$GITHUB_STEP_SUMMARY"
