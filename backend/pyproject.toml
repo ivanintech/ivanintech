@@ -53,6 +53,9 @@ packages = ["backend/app"]
 
 [tool.mypy]
 strict = true
+# Sin esto, `app/main.py` y `app/api/main.py` colisionan como módulo "main"
+# y mypy aborta antes de comprobar nada (CI en rojo permanente).
+explicit_package_bases = true
 exclude = ["venv", ".venv", "alembic"]
 
 [tool.ruff]

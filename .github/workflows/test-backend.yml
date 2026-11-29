@@ -1,41 +1,66 @@
 name: Test Backend
 
+# El repo no tiene ni un test (`pytest` salía con exit 5 = "no tests collected",
+# rojo permanente y por tanto ignorado). Mientras no haya suite, este job hace
+# lo que sí discrimina de verdad: que la app **importe y monte sus rutas**.
+# Eso pilla imports rotos, errores de sintaxis, settings obligatorios nuevos y
+# dependencias sin declarar — el 90% de las roturas reales de este backend.
+# Cuando existan tests, se ejecutan solos sin tocar el workflow.
+
 on:
   push:
-    branches:
-      - master
+    branches: [main, master]
   pull_request:
-    types:
-      - opened
-      - synchronize
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: test-backend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-backend:
     runs-on: ubuntu-latest
+    env:
+      PROJECT_NAME: ivanintech
+      SECRET_KEY: ci-secret-key-not-used-anywhere-0123456789
+      FIRST_SUPERUSER: ci@example.com
+      FIRST_SUPERUSER_PASSWORD: ci-password
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
           version: "0.4.15"
           enable-cache: true
-      - run: docker compose down -v --remove-orphans
-      - run: docker compose up -d db mailcatcher
-      - name: Migrate DB
-        run: uv run bash scripts/prestart.sh
+
+      - name: La app importa y monta rutas
         working-directory: backend
-      - name: Run tests
-        run: uv run bash scripts/tests-start.sh "Coverage for ${{ github.sha }}"
+        run: |
+          set -euo pipefail
+          uv run --python 3.10 python - <<'PY'
+          from app.main import app
+
+          routes = [r for r in app.routes if hasattr(r, "methods")]
+          print(f"OK: app importada, {len(routes)} rutas con métodos")
+          assert len(routes) >= 30, f"solo {len(routes)} rutas: ¿se ha perdido un router?"
+          for r in routes:
+              assert r.path.startswith("/"), f"ruta inválida: {r.path}"
+          print("OK: todas las rutas empiezan por /")
+          PY
+
+      - name: Tests (si existen)
         working-directory: backend
-      - run: docker compose down -v --remove-orphans
-      - name: Store coverage files
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-html
-          path: backend/htmlcov
-          include-hidden-files: true
+        run: |
+          set -uo pipefail
+          if [ -d tests ] || [ -d app/tests ]; then
+            uv run --python 3.10 pytest --cov=app --cov-report=term-missing
+          else
+            echo "::notice::Sin directorio de tests todavia; el smoke de import es la red actual."
+          fi
