@@ -32,8 +32,16 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
-          version: "0.4.15"
+          # Sin pin: el lock del repo lo escribe el uv moderno y un uv de 2024
+          # revienta al leerlo ("failed to parse uv.lock"). El lock manda.
           enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Instalar ruff y mypy
+        run: |
+          set -euo pipefail
+          uv tool install "ruff==0.14.4"
+          uv tool install mypy
 
       - name: Ruff y mypy sobre los ficheros tocados
         id: changed
@@ -60,20 +68,22 @@ jobs:
           echo "Ficheros a comprobar:"; echo "$files"
 
           # Errores reales (pyflakes, imports rotos, bugs) — bloqueante.
-          uv run --python 3.10 ruff check $files
+          ruff check $files
           # Formato — bloqueante, pero sólo en lo tocado.
-          uv run --python 3.10 ruff format --check $files
+          ruff format --check $files
           # Tipos — informativo mientras exista deuda (ver resumen).
-          uv run --python 3.10 mypy $files || echo "mypy: hay errores de tipos (informativo)"
+          mypy --ignore-missing-imports $files || echo "mypy: hay errores de tipos (informativo)"
 
       - name: Deuda de lint heredada
         if: always()
         working-directory: backend
         run: |
+          # El runner lanza bash con -e: aquí se quiere medir, no abortar.
+          set +e
           set -uo pipefail
-          ruff_n=$(uv run --python 3.10 ruff check app --statistics 2>/dev/null | awk '{s+=$1} END {print s+0}')
-          fmt_n=$(uv run --python 3.10 ruff format app --check 2>/dev/null | grep -c '^Would reformat' || true)
-          mypy_n=$(uv run --python 3.10 mypy app 2>/dev/null | grep -oE 'Found [0-9]+ error' | grep -oE '[0-9]+' || true)
+          ruff_n=$(ruff check app --statistics 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          fmt_n=$(ruff format app --check 2>/dev/null | grep -c '^Would reformat')
+          mypy_n=$(mypy --ignore-missing-imports app 2>/dev/null | grep -oE 'Found [0-9]+ error' | grep -oE '[0-9]+')
           {
             echo "## Deuda de lint pendiente (no bloquea)"
             echo ""
