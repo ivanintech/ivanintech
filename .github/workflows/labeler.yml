@@ -27,7 +27,10 @@ jobs:
       pull-requests: read
     runs-on: ubuntu-latest
     steps:
+      # Higiene, no puerta: un PR sin label no debe romper el CI (si no, se
+      # aprende a ignorar el rojo, que es justo lo que pasaba en este repo).
       - uses: docker://agilepathway/pull-request-label-checker:latest
+        continue-on-error: true
         with:
           one_of: breaking,security,feature,bug,refactor,upgrade,docs,lang-all,internal
           repo_token: ${{ secrets.GITHUB_TOKEN }}
