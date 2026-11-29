@@ -54,13 +54,13 @@ export async function generateMetadata({ params }: BlogPostPageProps) {
       ? post.content.substring(0, 155) + '...' 
       : 'Read the full post on Iván In Tech.';
     return {
-      title: `${post.title} | Iván In Tech Blog`,
+      title: `${post.title}`,
       description: description, 
     };
   } catch (error) {
      console.error("Error generating metadata for post:", params.slug, error);
      // Devolver título genérico en caso de error al generar metadatos
-     return { title: 'Error loading post | Iván In Tech Blog' };
+     return { title: 'Error al cargar el post' };
   }
 }
 

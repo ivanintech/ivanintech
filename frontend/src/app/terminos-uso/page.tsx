@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Términos de Uso | Iván In Tech',
+  // El layout raíz añade "| Iván In Tech" (title.template); no repetirlo aquí.
+  title: 'Términos de Uso',
   description:
     'Condiciones de uso del sitio ivanintech.com: acceso, contenidos, propiedad intelectual y responsabilidad.',
 };

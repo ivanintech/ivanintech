@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { FaGithub, FaExternalLinkAlt, FaThumbtack, FaCode } from "react-icons/fa";
 import type { Project } from "@/types";
+import { localizeAsset } from "@/lib/assets";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -35,8 +36,10 @@ export function ProjectCard({
     videoUrl,
   } = project;
 
+  // Los hotlinks de GitHub se bloquean por ORB: se sirven desde /img (ver lib/assets.ts).
+  const videoSrc = localizeAsset(videoUrl);
   // Determine if the video URL is a GIF or a video file
-  const isGif = videoUrl?.endsWith('.gif');
+  const isGif = videoSrc?.endsWith('.gif');
 
   const handlePinClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -90,10 +93,10 @@ export function ProjectCard({
         </div>
         {/* Media container */}
         <div className="aspect-video relative w-full mt-2 mb-2 overflow-hidden rounded-md bg-muted/50">
-          {videoUrl ? (
+          {videoSrc ? (
             isGif ? (
               <Image
-                src={videoUrl}
+                src={videoSrc}
                 alt={`Animación de ${title}`}
                 fill
                 className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
@@ -102,7 +105,7 @@ export function ProjectCard({
               />
             ) : (
               <video
-                src={videoUrl}
+                src={videoSrc}
                 title={`Animación de ${title}`}
                 autoPlay
                 loop
