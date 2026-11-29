@@ -38,6 +38,7 @@ export function ProjectCard({
 
   // Los hotlinks de GitHub se bloquean por ORB: se sirven desde /img (ver lib/assets.ts).
   const videoSrc = localizeAsset(videoUrl);
+  const imgSrc = localizeAsset(imageUrl);
   // Determine if the video URL is a GIF or a video file
   const isGif = videoSrc?.endsWith('.gif');
 
@@ -115,9 +116,9 @@ export function ProjectCard({
                 className="object-cover w-full h-full transition-transform duration-500 ease-in-out group-hover:scale-110"
               />
             )
-          ) : imageUrl ? (
+          ) : imgSrc ? (
             <Image
-              src={imageUrl}
+              src={imgSrc}
               alt={`Imagen de ${title}`}
               fill
               className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"

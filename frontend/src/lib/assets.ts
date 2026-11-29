@@ -10,17 +10,36 @@
 // 887 KB (-94%) y se reproducen en cualquier navegador, incluido Safari, donde VP9/WebM
 // no es fiable. El componente pinta <video> cuando la URL no acaba en .gif.
 
+// Clave: URL exacta que sirve la API. Valor: asset local equivalente.
+// Al ser por URL completa, añadir un proyecto nuevo con hotlink no rompe nada:
+// simplemente sigue mostrando la URL original hasta que se convierta su asset.
 const LOCAL_ASSETS: Record<string, string> = {
-  "ivan-in-tech-gif.gif": "/img/ivan-in-tech-gif.mp4",
-  "gifrecommenderbooks.gif": "/img/gifrecommenderbooks.mp4",
+  "https://raw.githubusercontent.com/ivanintech/ivanintech/main/ivan-in-tech-gif.gif":
+    "/img/ivan-in-tech-gif.mp4",
+  "https://raw.githubusercontent.com/ivanintech/ivanintech/main/frontend/public/img/projects/ivan-in-tech-gif.gif":
+    "/img/ivan-in-tech-gif.mp4",
+  "https://raw.githubusercontent.com/ivanintech/semantic-book-recommender/main/assets/gifrecommenderbooks.gif":
+    "/img/gifrecommenderbooks.mp4",
+  "https://raw.githubusercontent.com/ivanintech/stroke-predictor/main/frontend/public/stroke.gif":
+    "/img/stroke-demo.mp4",
+  "https://raw.githubusercontent.com/ivanintech/game-covid-survival/main/Assets/Items/Videos/GIFTrailer.gif":
+    "/img/covid-survival-trailer.mp4",
+  "https://raw.githubusercontent.com/ivanintech/game-shooter-tanks-turn/master/Media/TrailerGIFSuicideTanks.gif":
+    "/img/tanks-trailer.mp4",
+  "https://github.com/ivanintech/pizza-evaluator-app/raw/main/screenshots/pizzaEvaluator.gif":
+    "/img/pizza-evaluator-demo.mp4",
+  "https://raw.githubusercontent.com/ivancastroprojects/nocode-autoML/desarrollo/web/screenshot.png":
+    "/img/nocode-automl.png",
+  // Miniatura de imgix: se descarga y se sirve local (next/image necesita remotePatterns
+  // declarados y además no queremos depender de un tercero).
+  "https://fitchannel.imgix.net/tel.jpeg": "/img/my-kcal-app.jpg",
 };
 
 export function localizeAsset(url?: string | null): string | undefined {
   if (!url) return undefined;
-  if (!url.includes("raw.githubusercontent.com/ivanintech/")) return url;
-
-  const file = url.split("/").pop() ?? "";
-  return LOCAL_ASSETS[file] ?? url;
+  // Algunas URLs llevan query (?auto=compress...): se busca también sin ella.
+  const clean = url.split("?")[0];
+  return LOCAL_ASSETS[url] ?? LOCAL_ASSETS[clean] ?? url;
 }
 
 // Primer frame como póster: si el autoplay está bloqueado (móvil en ahorro de energía),
