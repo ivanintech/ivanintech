@@ -8,7 +8,7 @@ import { API_V1_URL } from '@/lib/api-client'; // Importar URL base
 async function getPostData(slug: string): Promise<BlogPost | undefined> {
   let res: Response | undefined;
   try {
-    res = await fetch(`${API_V1_URL}/content/blog/${slug}`, {
+    res = await fetch(`${API_V1_URL}/blog/${slug}`, {
       next: { revalidate: 3600 } 
     });
 
