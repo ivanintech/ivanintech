@@ -30,7 +30,7 @@ projects = [
         'description': 'Semantic book recommendation system leveraging vector embeddings (sentence-transformers), approximate nearest neighbor search (FAISS), and generative AI (Google Gemini/Vertex AI) for personalized analysis and content generation, wrapped in an interactive Gradio web UI.',
         'technologies': ['langchain', 'huggingface', 'gradio', 'chromadb', 'embeddings', 'Python', 'NLP', 'Machine Learning', 'FAISS'],
         'imageUrl': None,
-        'videoUrl': 'https://raw.githubusercontent.com/ivanintech/semantic-book-recommender/main/assets/gifrecommenderbooks.gif',
+        'videoUrl': '/img/gifrecommenderbooks.mp4',
         'githubUrl': 'https://github.com/ivanintech/semantic-book-recommender',
         'liveUrl': None,
         'is_featured': False,
@@ -75,8 +75,8 @@ projects = [
         'technologies': ['ai-powered', 'docker', 'gemini-api', 'mysql', 'nextjs', 'personal-website', 'react', 'Python'],
         'imageUrl': None,
         # Servido desde /public/img: raw.githubusercontent.com se bloquea por ORB (nosniff)
-        # y además el GIF original pesa 9 MB. El WebM pesa ~440 KB.
-        'videoUrl': '/img/ivan-in-tech-gif.webm',
+        # y el GIF original pesa 8,6 MB. El MP4 queda en ~512 KB.
+        'videoUrl': '/img/ivan-in-tech-gif.mp4',
         'githubUrl': 'https://github.com/ivanintech/ivanintech',
         'liveUrl': None,
         'is_featured': False,

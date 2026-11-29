@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { FaGithub, FaExternalLinkAlt, FaThumbtack, FaCode } from "react-icons/fa";
 import type { Project } from "@/types";
-import { localizeAsset } from "@/lib/assets";
+import { localizeAsset, posterFor } from "@/lib/assets";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -106,6 +106,7 @@ export function ProjectCard({
             ) : (
               <video
                 src={videoSrc}
+                poster={posterFor(videoSrc)}
                 title={`Animación de ${title}`}
                 autoPlay
                 loop
