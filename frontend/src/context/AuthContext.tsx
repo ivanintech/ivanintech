@@ -6,8 +6,7 @@ import {
   loginUser as apiLoginUser,
   registerUser as apiRegisterUser,
   fetchCurrentUser as apiFetchCurrentUser,
-  User,
-  TokenResponse
+  User
 } from '@/services/authService';
 
 interface AuthContextType {
@@ -61,8 +60,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const currentUser = await apiFetchCurrentUser(tokenResponse.access_token);
       setUser(currentUser);
       router.push('/'); // Redirect to home page after login
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
       setUser(null);
       setToken(null);
       localStorage.removeItem('authToken');
@@ -82,8 +81,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // await login(email, password); 
       // Or redirect to login page with a success message:
       router.push('/login?registered=true'); // Example redirect
-    } catch (err: any) {
-      setError(err.message || 'Registration failed');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setIsLoading(false);
     }

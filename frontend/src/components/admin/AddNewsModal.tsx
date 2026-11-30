@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { NewsItemCreate } from '@/lib/types'; // Supondremos que existe este tipo o lo crearemos
+import type { NewsItemCreate } from '@/types';
 import { toast } from 'sonner'; // Para notificaciones (opcional, pero bueno)
 
 interface AddNewsModalProps {
@@ -91,9 +91,9 @@ export const AddNewsModal: React.FC<AddNewsModalProps> = ({
       await onAddNews(newsDataToSubmit);
       toast.success('Noticia añadida con éxito!');
       onClose(); // Cerrar el modal después de añadir
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error al añadir noticia:", error);
-      toast.error(error.message || 'No se pudo añadir la noticia.');
+      toast.error(error instanceof Error ? error.message : 'No se pudo añadir la noticia.');
     } finally {
       setIsSubmitting(false);
     }

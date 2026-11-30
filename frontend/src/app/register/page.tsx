@@ -8,15 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 
-// Interfaz para el usuario (similar a la de login)
-interface User {
-  id: number | string;
-  email: string;
-  is_active?: boolean;
-  is_superuser: boolean;
-  full_name?: string | null;
-}
-
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
@@ -67,9 +58,9 @@ export default function RegisterPage() {
         router.push('/login');
       }, 2000);
 
-    } catch (err: any) {
+    } catch (err) {
       console.error("Registration failed:", err);
-      setError(err.message || 'Ocurrió un error inesperado durante el registro.');
+      setError(err instanceof Error ? err.message : 'Ocurrió un error inesperado durante el registro.');
     }
   };
 

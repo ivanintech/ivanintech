@@ -92,7 +92,7 @@ const RecursosPage: React.FC = () => {
       await fetchResources();
 
     } catch (error) {
-      const errorMessage = (error as any)?.response?.data?.detail || 'Error al registrar el voto.';
+      const errorMessage = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Error al registrar el voto.';
       toast.error(errorMessage);
       fetchResources();
     }

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from 'next/navigation';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +10,6 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 
 const LoginForm = () => {
-  const router = useRouter();
   const auth = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -22,7 +20,7 @@ const LoginForm = () => {
 
     try {
       await auth.login(email, password);
-    } catch (err: any) {
+    } catch {
       // No es necesario hacer nada aquí si el contexto actualiza su propio estado de error
     }
   };

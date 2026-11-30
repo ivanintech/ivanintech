@@ -1,5 +1,3 @@
-export interface HttpUrlString extends String {}
-
 export interface BlogPost {
   id: string; // o number, según tu backend
   slug: string;
@@ -51,9 +49,9 @@ export interface ResourceLinkBase {
   tags?: string | null;
 }
 
-export interface ResourceLinkCreate extends ResourceLinkBase {}
+export type ResourceLinkCreate = ResourceLinkBase;
 
-export interface ResourceLinkUpdate extends Partial<ResourceLinkBase> {}
+export type ResourceLinkUpdate = Partial<ResourceLinkBase>;
 
 export interface ResourceLinkRead extends ResourceLinkBase {
   id: string;
