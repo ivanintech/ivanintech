@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 // import type { BlogPost } from '@/lib/types'; // Comentado o eliminado
-import type { HomePageBlogPost } from '@/lib/linkedin-posts-data';
+import type { HomePageBlogPost } from '@/types';
 
 // Tipo más flexible para el post
 // Usaremos directamente el tipo BlogPost de @/lib/types y HomePageBlogPost para claridad

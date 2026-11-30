@@ -25,7 +25,7 @@ const ResourceForm: React.FC<ResourceFormProps> = ({ onResourceAdded }) => {
     }
     try {
       new URL(url);
-    } catch (_) {
+    } catch {
       setFormError('El formato de la URL no es válido.');
       toast.error('El formato de la URL no es válido.');
       return;
@@ -59,9 +59,9 @@ const ResourceForm: React.FC<ResourceFormProps> = ({ onResourceAdded }) => {
       setUrl(''); 
       onResourceAdded(newResource); // Devolver el nuevo recurso
       
-    } catch (err: any) {
-      setFormError(err.message || 'No se pudo añadir el recurso.');
-      toast.error(err.message || 'No se pudo añadir el recurso.');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'No se pudo añadir el recurso.');
+      toast.error(err instanceof Error ? err.message : 'No se pudo añadir el recurso.');
     }
     setIsSubmitting(false);
   };

@@ -1,10 +1,10 @@
 name: Build Frontend
 
-# Nada validaba el frontend en PR: `next.config` tiene `ignoreBuildErrors` y
-# `ignoreDuringBuilds`, así que ni tipos ni lint frenan una rotura. Este job
-# compila de verdad (es lo que se despliega) y mide los errores de tipos sin
-# bloquear, mientras se limpia la deuda (hoy 8: imports a `@/lib/types`, que
-# no existe, y `params` sin Promise de Next 15).
+# Tipos y lint SON bloqueantes desde 2026-11-30: se quitaron `ignoreBuildErrors`
+# e `ignoreDuringBuilds` de `next.config.js` al limpiar los 8 errores de tipos y
+# los 20 de eslint. Ojo con `eslint.config.mjs`: sin el `ignores` de `.next/`
+# el flat config de ESLint 9 lintea el bundle minificado y reporta miles de
+# errores fantasma (6006 `no-unused-expressions`).
 
 on:
   push:
@@ -39,19 +39,11 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Tipos (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      - name: Lint (eslint)
+        run: npx eslint .
+
       - name: Compilar (lo que se despliega)
         run: npm run build
-
-      - name: Errores de tipos (informativo)
-        if: always()
-        run: |
-          set +e
-          out=$(npx tsc --noEmit 2>&1)
-          errs=$(echo "$out" | grep -cE "error TS")
-          echo "Errores de tipos: $errs"
-          echo "$out" | grep -E "error TS" | head -20
-          {
-            echo "## Frontend: tipos"
-            echo ""
-            echo "\`tsc --noEmit\`: **$errs** errores (no bloquea todavía)."
-          } >> "$GITHUB_STEP_SUMMARY"

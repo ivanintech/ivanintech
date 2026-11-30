@@ -32,7 +32,7 @@ export function ArticleCard({ post }: ArticleCardProps) {
               fill
               style={{ objectFit: "cover" }}
               className="rounded-t-lg"
-              onError={(e) => {
+              onError={() => {
                 console.error(`Error loading image: ${post.image_url}`);
               }}
             />

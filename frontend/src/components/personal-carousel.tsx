@@ -23,7 +23,7 @@ const images = [
 
 export function PersonalCarousel() {
   // Usar el plugin Autoplay (opcional)
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [Autoplay()])
+  const [emblaRef] = useEmblaCarousel({ loop: true }, [Autoplay()])
 
   return (
     <div className="overflow-hidden rounded-lg border border-border shadow-lg" ref={emblaRef}>

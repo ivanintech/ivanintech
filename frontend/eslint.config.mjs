@@ -10,6 +10,17 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  // Sin esto, `eslint .` entra en `.next/` (flat config de ESLint 9 no lo ignora
+  // solo) y cuenta el bundle minificado: 6006 `no-unused-expressions` fantasma.
+  {
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "next-env.d.ts",
+      "node_modules/**",
+    ],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 

@@ -38,7 +38,7 @@ export const loginUser = async (email: string, password: string): Promise<TokenR
 };
 
 export const registerUser = async (email: string, password: string, fullName?: string): Promise<User> => {
-  const userData: any = {
+  const userData: { email: string; password: string; full_name?: string } = {
     email,
     password,
   };

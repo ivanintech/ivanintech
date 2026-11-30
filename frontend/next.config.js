@@ -1,13 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Dejarlo funcional primero: los errores de lint/type del proyecto heredado se
-  // resolverán en el rediseño; no deben bloquear el build de producción.
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // Tipos y lint SÍ validan en el build desde 2026-11-30: se arreglaron los 8
+  // errores de tipos latentes y los 20 de eslint (el "7258" era el bundle de
+  // .next/ linteado por error, ver eslint.config.mjs). Si el build rompe ahora,
+  // es un error real, no ruido heredado.
   images: {
     // `next start` lee este bloque en RUNTIME, asi que el Dockerfile debe copiar
     // este fichero a la imagen final (si no, todo `_next/image` responde 400
