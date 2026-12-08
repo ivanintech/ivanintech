@@ -38,12 +38,32 @@ export default function Hero3D() {
     ).matches;
     const isMobile = window.matchMedia('(max-width: 767px)').matches;
 
+    // Sin WebGL, `new WebGLRenderer()` lanza dentro del efecto y Next lo propaga
+    // al error boundary: la HOME ENTERA se caía con "Ocurrió un error al intentar
+    // cargar esta sección". Hay navegadores sin WebGL (GPU en lista negra, ahorro
+    // de energía, equipos viejos): aquí se sale en silencio y se queda el
+    // degradado CSS del hero, que ya está puesto.
+    const probe = document.createElement('canvas');
+    const tieneGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+    if (!tieneGL) {
+      console.warn('[hero-3d] WebGL no disponible: fondo CSS, sin escena');
+      return;
+    }
+
     // --- Renderer ---
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true, // transparente: el degradado de fondo del hero se ve detrás
-      antialias: !isMobile, // el antialias en móvil es caro y apenas se nota
-      powerPreference: 'low-power',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true, // transparente: el degradado de fondo del hero se ve detrás
+        antialias: !isMobile, // el antialias en móvil es caro y apenas se nota
+        powerPreference: 'low-power',
+      });
+    } catch (error) {
+      // Contexto denegado pese a existir el constructor (driver roto, límite de
+      // contextos del navegador). Nunca debe tumbar la página.
+      console.warn('[hero-3d] no se pudo crear el contexto WebGL', error);
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.width = '100%';
