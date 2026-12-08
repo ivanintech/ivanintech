@@ -54,8 +54,18 @@ const ResourceLinkCard: React.FC<ResourceLinkCardProps> = ({ resource, isAdmin, 
   };
 
   return (
-    <div className="relative bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden transition-all duration-300 hover:shadow-xl flex flex-col h-full group">
+    <div className={cn(
+      "relative bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden transition-all duration-300 hover:shadow-xl flex flex-col h-full group",
+      resource.is_pinned && "recurso-destacado"
+    )}>
       {/* Pin & New Badges */}
+      {resource.is_pinned && (
+        <div className="absolute top-2 left-2 z-10">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold text-gray-900 shadow-sm bg-gradient-to-r from-pink-300 via-white to-pink-400 ring-1 ring-pink-400/60">
+            ✦ Destacado
+          </span>
+        </div>
+      )}
       <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-2">
         {isAdmin && (
           <button

@@ -156,3 +156,43 @@ body {
     min-height: 450px;
   }
 }
+
+/* -------------------------------------------------------------------------
+ * Recurso destacado. Marca lo que de verdad merece la pena dentro de
+ * /recursos: un borde vivo rosa/blanco que se desplaza en horizontal.
+ * Se pinta con dos capas de background (relleno + borde) para no meter
+ * pseudo-elementos ni tocar el layout: borde real de 2px.
+ * ------------------------------------------------------------------------- */
+@keyframes recurso-borde {
+  0% {
+    background-position: 0% 50%, 0% 50%;
+  }
+  100% {
+    background-position: 0% 50%, 300% 50%;
+  }
+}
+
+.recurso-destacado {
+  border: 2px solid transparent;
+  background-image: linear-gradient(#ffffff, #ffffff),
+    linear-gradient(90deg, #f9a8d4, #ffffff, #f472b6, #ffe4f1, #f9a8d4);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: recurso-borde 7s linear infinite;
+}
+
+.dark .recurso-destacado {
+  background-image: linear-gradient(#1f2937, #1f2937),
+    linear-gradient(90deg, #f9a8d4, #ffffff, #f472b6, #ffe4f1, #f9a8d4);
+}
+
+.recurso-destacado:hover {
+  animation-duration: 3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recurso-destacado {
+    animation: none !important;
+  }
+}
