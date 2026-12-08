@@ -148,6 +148,9 @@ class Settings(BaseSettings):
     MEDIASTACK_API_KEY: Optional[str] = None
     # Radar de noticias IA (sustituye a GNews/Event Registry/Gemini).
     SCRAPECREATORS_API_KEY: Optional[str] = None
+    # Key de YouTube Data API v3 (gratis, sin tarjeta). Solo se usa para leer
+    # comentarios de los candidatos: 1 unidad por vídeo de las 10.000 diarias.
+    YOUTUBE_API_KEY: Optional[str] = None
     DEEPINFRA_API_KEY: Optional[str] = None
 
     # --- Control de ejecución de scripts ---

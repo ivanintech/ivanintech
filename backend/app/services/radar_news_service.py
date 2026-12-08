@@ -50,6 +50,8 @@ CANALES = [
     "@GoogleDeepMind",
 ]
 UMBRAL_OUTLIER = 1.8      # veces la mediana del canal
+MIN_VIEWS_MEDIANA = 1_000  # suelo para que un canal pequeño no dé ratios absurdos
+DIAS_CANAL_DORMIDO = 30    # si su vídeo más nuevo es más viejo, no hay noticia
 MAX_POR_EJECUCION = 4
 MIN_QUOTES = 3
 VENTANA_DIAS = 21         # 21 días: el RSS trae 15 vídeos que abarcan ~2 meses,
@@ -60,6 +62,11 @@ LLM_MODEL = "deepseek-ai/DeepSeek-V4-Flash"
 # Fallos acumulados de ScrapeCreators durante la ejecución. Se vacía al empezar
 # y se lee al final para distinguir "no hay novedades" de "la fuente está caída".
 _SC_FALLOS: list[tuple[str, str]] = []
+
+# Tras el primer 402 (sin créditos) no tiene sentido seguir preguntando en la
+# misma ejecución: eran 7 peticiones y 7 logs idénticos por pasada. Se resetea
+# al empezar cada ejecución.
+_SC_AGOTADO = False
 
 # --- Rúbrica con anclas -------------------------------------------------------
 # Sin anclas el modelo devolvía casi todo 3. Con ejemplos puntuados discrimina.
@@ -139,10 +146,13 @@ async def _sc_get(client: httpx.AsyncClient, path: str, params: dict) -> dict | 
     job reporta "sin outliers" cuando en realidad está caído. El estado real se
     acumula en `_SC_FALLOS` para que el punto de entrada lo pueda propagar.
     """
+    global _SC_AGOTADO
     key = _key("SCRAPECREATORS_API_KEY")
     if not key:
         logger.error("Falta SCRAPECREATORS_API_KEY en la configuración")
         _SC_FALLOS.append(("sin_key", "falta SCRAPECREATORS_API_KEY"))
+        return None
+    if _SC_AGOTADO:
         return None
     try:
         r = await client.get(f"{SC_BASE}{path}", params=params,
@@ -151,6 +161,9 @@ async def _sc_get(client: httpx.AsyncClient, path: str, params: dict) -> dict | 
             logger.warning(f"ScrapeCreators {path} -> {r.status_code}: {r.text[:160]}")
             motivo = "sin_creditos" if r.status_code in (402, 403) else f"http_{r.status_code}"
             _SC_FALLOS.append((motivo, f"{path} -> {r.status_code}"))
+            if r.status_code == 402:
+                _SC_AGOTADO = True
+                logger.info("ScrapeCreators sin créditos: no se vuelve a llamar en esta ejecución")
             return None
         return r.json()
     except Exception as e:  # noqa: BLE001
@@ -159,51 +172,76 @@ async def _sc_get(client: httpx.AsyncClient, path: str, params: dict) -> dict | 
         return None
 
 
+def _fecha(v: dict) -> datetime | None:
+    """Fecha del vídeo como datetime con zona, o None si no se puede leer."""
+    f = v.get("publishedTime") or v.get("publishedAt") or v.get("date")
+    if not f:
+        return None
+    try:
+        d = datetime.fromisoformat(str(f).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return None
+
+
 def _extraer_outliers(videos: list[dict], solo_recientes: bool = False) -> list[dict]:
     """Vídeos que superan UMBRAL_OUTLIER veces la mediana del canal.
 
-    `solo_recientes` limita el cálculo a la ventana VENTANA_DIAS. Con el RSS
-    solo llegan 15 vídeos que pueden abarcar meses; sin este filtro la mediana
-    se contamina con vídeos viejos y el outlier de la semana queda enterrado.
-    """
-    if solo_recientes:
-        corte = datetime.now(timezone.utc) - timedelta(days=VENTANA_DIAS)
-        filtrados = []
-        for v in videos:
-            f = v.get("publishedTime") or v.get("publishedAt") or v.get("date")
-            if not f:
-                continue
-            try:
-                if datetime.fromisoformat(str(f).replace("Z", "+00:00")) >= corte:
-                    filtrados.append(v)
-            except (ValueError, TypeError):
-                continue
-        videos = filtrados
+    Tres filtros que evitan falsos positivos comprobados en producción:
 
-    if len(videos) < 5:
+    1. **Shorts fuera.** Tienen otra distribución de views (y duran hasta 3 min
+       desde oct-2024, así que la duración no sirve para distinguirlos). Matthew
+       Berman publica 12 de cada 15 como Shorts y arrastraban la mediana.
+    2. **Canal dormido.** Si su vídeo más nuevo tiene más de 30 días, no hay
+       noticia que sacar. Yannic Kilcher tenía 276 días: su "outlier" de 6,9x
+       era un vídeo de hace casi dos años.
+    3. **Mediana leave-one-out.** El vídeo evaluado no cuenta en su propia base;
+       si no, en canales de pocos vídeos infla su propio umbral.
+
+    `solo_recientes` limita el cálculo a la ventana VENTANA_DIAS.
+    """
+    now = datetime.now(timezone.utc)
+    longs = [v for v in videos if not v.get("shorts")]
+
+    if solo_recientes:
+        corte = now - timedelta(days=VENTANA_DIAS)
+        longs = [v for v in longs if (f := _fecha(v)) and f >= corte]
+
+    if len(longs) < 5:
         return []
-    views = [_num(v.get("viewCountInt") or v.get("viewCount") or v.get("views"))
-             for v in videos]
-    mediana = _mediana(views)
-    if mediana <= 0:
+
+    fechas = [f for f in (_fecha(v) for v in longs) if f]
+    if fechas and (now - max(fechas)).days > DIAS_CANAL_DORMIDO:
+        logger.info(f"Canal dormido ({max(fechas).date()}), sin outliers")
+        return []
+
+    pares = [(v, _num(v.get("viewCountInt") or v.get("viewCount") or v.get("views")))
+             for v in longs]
+    pares = [(v, w) for v, w in pares if w > 0]
+    if len(pares) < 5:
         return []
 
     salida = []
-    for v, views_i in zip(videos, views):
-        if views_i <= 0:
+    for v, views_i in pares:
+        peers = [w for pv, w in pares if pv is not v]
+        base = max(_mediana(peers), MIN_VIEWS_MEDIANA)
+        if base <= 0:
             continue
-        ratio = views_i / mediana
+        ratio = views_i / base
         if ratio < UMBRAL_OUTLIER:
             continue
         vid = v.get("id") or v.get("videoId")
         url = v.get("url") or (f"https://www.youtube.com/watch?v={vid}" if vid else None)
         if not url:
             continue
+        likes = _num(v.get("likes") or v.get("likeCount") or 0)
         salida.append({
             "url": url,
             "id": vid,
             "title": v.get("title") or "",
             "views": views_i,
+            "likes": likes,
+            "ratio_likes": round(100 * likes / views_i, 2) if views_i else 0.0,
             "ratio": ratio,
             "thumbnail": v.get("thumbnail"),
             "description": (v.get("description") or "")[:600],
@@ -228,9 +266,52 @@ def _normalizar_comentarios(raw: list[dict]) -> list[dict]:
     return salida
 
 
+async def _comentarios_via_youtube_api(client: httpx.AsyncClient, video_id: str | None,
+                                       maximo: int = 100) -> list[dict] | None:
+    """Comentarios por la YouTube Data API v3 (gratis, sin tarjeta).
+
+    Cuesta 1 unidad de las 10.000 diarias por vídeo, y solo se llama para los
+    candidatos (2-4 al día), nunca para todos los vídeos del canal.
+
+    None = no hay key o la llamada falló (el llamante puede probar otra fuente).
+    []   = el vídeo no tiene comentarios.
+    """
+    key = _key("YOUTUBE_API_KEY")
+    if not key or not video_id:
+        return None
+    try:
+        r = await client.get(
+            "https://www.googleapis.com/youtube/v3/commentThreads",
+            params={"part": "snippet", "videoId": video_id, "order": "relevance",
+                    "maxResults": maximo, "textFormat": "plainText", "key": key},
+            timeout=45.0,
+        )
+        if r.status_code != 200:
+            logger.warning(f"YouTube API comentarios {video_id} -> {r.status_code}: {r.text[:120]}")
+            return None
+        items = (r.json() or {}).get("items") or []
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"YouTube API comentarios {video_id} excepción: {e}")
+        return None
+
+    salida = []
+    for it in items:
+        sn = ((it.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {}
+        texto = sn.get("textDisplay") or sn.get("textOriginal") or ""
+        if not texto:
+            continue
+        salida.append({
+            "a": str(sn.get("authorDisplayName") or "Anónimo")[:60],
+            "t": str(texto)[:280],
+            "likes": _num(sn.get("likeCount") or 0),
+        })
+    salida.sort(key=lambda c: -int(c.get("likes") or 0))
+    return salida
+
+
 def _quotes(comentarios: list[dict], maximo: int = 3) -> list[dict]:
     validos = [c for c in comentarios if (c.get("t") or "").strip()]
-    validos.sort(key=lambda c: -(c.get("likes") or 0))
+    validos.sort(key=lambda c: -int(c.get("likes") or 0))
     return [{"a": (c.get("a") or "Anónimo")[:60],
              "t": c["t"].strip()[:280],
              "likes": c.get("likes") or 0} for c in validos[:maximo]]
@@ -290,27 +371,53 @@ async def _videos_via_rss(client: httpx.AsyncClient, canal: str) -> list[dict] |
         if stats is None:
             stats = next((el for el in entry.iter() if el.tag.endswith("}statistics")), None)
         views = _num(stats.get("views")) if stats is not None else 0
+
+        # Likes: <media:starRating count="12146">. También va suelto en el entry.
+        # Estaban ahí desde siempre y no se leían: es señal gratis (ratio
+        # likes/views) para separar un vídeo que engancha de uno inflado.
+        stars = entry.find("media:starRating", _NS_RSS)
+        if stars is None:
+            stars = next((el for el in entry.iter() if el.tag.endswith("}starRating")), None)
+        likes = _num(stars.get("count")) if stars is not None else 0
+
         thumb = None
+        desc = ""
         grupo = entry.find("media:group", _NS_RSS)
         if grupo is not None:
             th = grupo.find("media:thumbnail", _NS_RSS)
             if th is not None:
                 thumb = th.get("url")
+            # La descripción SÍ viene en el RSS y el LLM la usaba vacía.
+            desc = (grupo.findtext("media:description", default="", namespaces=_NS_RSS) or "")
+
+        # Shorts: el feed los marca con /shorts/ en el href, mucho más fiable que
+        # adivinar por duración (desde oct-2024 duran hasta 3 min). Importa:
+        # Matthew Berman tiene 12 de 15 entradas como Shorts y contaminaban la
+        # mediana del canal con una distribución de views distinta.
+        href = ""
+        for link in entry.findall("atom:link", _NS_RSS):
+            if link.get("rel") == "alternate":
+                href = link.get("href") or ""
+                break
+
         salida.append({
             "id": vid,
             "url": f"https://www.youtube.com/watch?v={vid}" if vid else None,
             "title": (entry.findtext("atom:title", default="", namespaces=_NS_RSS) or "")[:120],
             "views": views,
             "viewCountInt": views,
+            "likes": likes,
+            "shorts": "/shorts/" in href,
             "thumbnail": thumb,
             "date": entry.findtext("atom:published", default="", namespaces=_NS_RSS),
-            "description": "",
+            "description": desc[:600],
         })
     return salida
 
 
 async def _analizar(canal: str, titulo: str, views: int, ratio: float,
-                    comentarios: list[dict], descripcion: str) -> dict | None:
+                    comentarios: list[dict], descripcion: str,
+                    likes: int = 0, ratio_likes: float = 0.0) -> dict | None:
     """Un solo paso LLM con salida estructurada garantizada."""
     key = _key("DEEPINFRA_API_KEY")
     if not key:
@@ -324,6 +431,7 @@ async def _analizar(canal: str, titulo: str, views: int, ratio: float,
 CANAL: {canal}
 TÍTULO: {titulo}
 VIEWS: {views:,} ({ratio:.1f}x la media del canal)
+LIKES: {likes:,} ({ratio_likes:.1f}% de las views)
 DESCRIPCIÓN: {descripcion[:1200] or '(vacía)'}
 
 COMENTARIOS MÁS VOTADOS:
@@ -376,16 +484,22 @@ async def _existe(db: AsyncSession, url: str) -> bool:
     return r.scalar_one_or_none() is not None
 
 
-async def fetch_and_store_news(db: AsyncSession, user: User):
+async def fetch_and_store_news(db: AsyncSession, user: User, dry_run: bool = False):
     """Punto de entrada del job: busca outliers nuevos y los publica.
 
     Devuelve un dict con el resultado REAL, no solo el número de publicadas:
         {"publicadas": int, "candidatos": int, "canales_ok": int,
          "canales_fallidos": int, "motivo": str | None}
     `motivo` != None significa que la fuente falló y el 0 NO es "sin novedades".
+
+    `dry_run=True` recorre todo (RSS, outliers, comentarios y LLM) pero no
+    escribe en la base: devuelve en `publicaria` lo que habría publicado. Sirve
+    para validar cambios del radar contra los canales reales sin ensuciar la web.
     """
     corte = datetime.now(timezone.utc) - timedelta(days=VENTANA_DIAS)
     candidatos: list[dict] = []
+    global _SC_AGOTADO
+    _SC_AGOTADO = False
     _SC_FALLOS.clear()
     canales_ok = 0
     canales_fallidos = 0
@@ -424,11 +538,24 @@ async def fetch_and_store_news(db: AsyncSession, user: User):
                 o["canal"] = canal
                 candidatos.append(o)
 
-    candidatos.sort(key=lambda c: -c["ratio"])
-    candidatos = candidatos[:MAX_POR_EJECUCION]
-    logger.info(f"Radar: {len(candidatos)} candidatos tras filtrar")
+    # Filtrar por antigüedad ANTES de recortar. Al revés (recortar y luego
+    # filtrar) los outliers viejos con ratio enorme tapan a los frescos: hoy
+    # los 4 primeros eran de septiembre y noviembre-11, así que el radar
+    # publicaba 0 noticias teniendo candidatos válidos. Se ordena por ratio
+    # solo entre los que están dentro de la ventana.
+    frescos = []
+    for c in candidatos:
+        f = _fecha(c)
+        if f is None or f >= corte:
+            frescos.append(c)
+        else:
+            logger.info(f"Candidato fuera de ventana ({str(c.get('date'))[:10]}): "
+                        f"{c['title'][:50]}")
+    candidatos = sorted(frescos, key=lambda c: -c["ratio"])[:MAX_POR_EJECUCION]
+    logger.info(f"Radar: {len(candidatos)} candidatos recientes de {len(frescos)} en ventana")
 
     publicadas = 0
+    publicaria: list[str] = []
     async with httpx.AsyncClient() as client:
         for c in candidatos:
             url = str(c["url"])
@@ -437,22 +564,17 @@ async def fetch_and_store_news(db: AsyncSession, user: User):
                     logger.info(f"Ya existe, se omite: {url}")
                     continue
 
-                # Descartar lo viejo ANTES de gastar LLM: el RSS trae hasta 2
-                # meses atrás y no queremos publicar noticias rancias como si
-                # fueran de hoy. `corte` estaba calculado pero sin usar.
-                fecha_v = c.get("date")
-                if fecha_v:
-                    try:
-                        if datetime.fromisoformat(str(fecha_v).replace("Z", "+00:00")) < corte:
-                            logger.info(f"Descartada por antigüedad ({str(fecha_v)[:10]}): {url}")
-                            continue
-                    except (ValueError, TypeError):
-                        pass
-
-                # comments solo acepta url/order/continuationToken (sin limit).
-                cm = await _sc_get(client, "/v1/youtube/video/comments",
-                                   {"url": url, "order": "top"})
-                comentarios = _normalizar_comentarios((cm or {}).get("comments") or [])
+                # Comentarios: primero la API oficial de YouTube (gratis, 1
+                # unidad), luego ScrapeCreators si aún quedan créditos, y si no
+                # hay nada se sigue sin ellos (el título y la descripción del
+                # RSS bastan para no perder la noticia).
+                comentarios = await _comentarios_via_youtube_api(client, c.get("id"))
+                if comentarios is None:
+                    comentarios = []
+                if not comentarios and _key("SCRAPECREATORS_API_KEY"):
+                    cm = await _sc_get(client, "/v1/youtube/video/comments",
+                                       {"url": url, "order": "top"})
+                    comentarios = _normalizar_comentarios((cm or {}).get("comments") or [])
                 # Los comentarios enriquecen el análisis, pero dependen de
                 # ScrapeCreators. Sin créditos esto descartaba el 100% de las
                 # noticias; ahora se degrada al título, que el RSS ya trae.
@@ -460,7 +582,8 @@ async def fetch_and_store_news(db: AsyncSession, user: User):
                     logger.info(f"Pocos comentarios ({len(comentarios)}), se enriquece con el título: {url}")
 
                 datos = await _analizar(c["canal"], c["title"], c["views"],
-                                        c["ratio"], comentarios, c["description"])
+                                        c["ratio"], comentarios, c["description"],
+                                        c.get("likes", 0), c.get("ratio_likes", 0.0))
                 if not datos or not datos.get("title"):
                     logger.warning(f"LLM sin datos válidos para {url}")
                     continue
@@ -481,6 +604,12 @@ async def fetch_and_store_news(db: AsyncSession, user: User):
 
                 # Se inserta con el modelo ORM directo: NewsItemCreate convierte
                 # url/imageUrl a HttpUrl, que aiosqlite no sabe bindear.
+                if dry_run:
+                    publicaria.append(datos["title"][:120])
+                    logger.info(f"[dry-run] Publicaría ({c['ratio']:.1f}x, "
+                                f"{datos.get('relevance_rating')}): {datos['title'][:70]}")
+                    continue
+
                 db.add(NewsItem(
                     title=datos["title"][:200],
                     url=url,
@@ -517,6 +646,8 @@ async def fetch_and_store_news(db: AsyncSession, user: User):
 
     return {
         "publicadas": publicadas,
+        "publicaria": publicaria,
+        "dry_run": dry_run,
         "candidatos": len(candidatos),
         "canales_ok": canales_ok,
         "canales_fallidos": canales_fallidos,
