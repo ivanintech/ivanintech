@@ -60,7 +60,7 @@ async def create_user_open(
     db: AsyncSession = Depends(deps.get_db),
     password: str = Body(...),
     email: str = Body(...),
-    full_name: str = Body(None),
+    full_name: str | None = Body(None),
 ) -> Any:
     """
     Create new user without needing authentication.

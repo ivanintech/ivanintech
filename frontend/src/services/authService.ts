@@ -46,7 +46,9 @@ export const registerUser = async (email: string, password: string, fullName?: s
     userData.full_name = fullName;
   }
 
-  const response = await fetch(`${API_BASE_URL}${API_V1_STR}/users/`, {
+  // /users/open es la ruta pública de registro. /users/ exige ser superusuario
+  // (401 para un visitante), así que el formulario de alta nunca funcionó.
+  const response = await fetch(`${API_BASE_URL}${API_V1_STR}/users/open`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

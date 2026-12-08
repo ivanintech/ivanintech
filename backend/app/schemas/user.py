@@ -20,18 +20,22 @@ class UserUpdate(UserBase):
 
 # Propiedades almacenadas en DB pero no necesariamente retornadas
 class UserInDBBase(UserBase):
-    id: int | str # Podría ser int si es autoincremental
-    hashed_password: str
+    id: int | str  # Podría ser int si es autoincremental
 
     class Config:
-        # orm_mode = True # Sintaxis antigua para Pydantic V1
-        from_attributes = True # Sintaxis nueva para Pydantic V2+
+        from_attributes = True  # Pydantic V2+
 
-# Propiedades adicionales para retornar al cliente (lectura)
+
+# Propiedades adicionales para retornar al cliente (lectura).
+# Antes heredaba de UserInDBBase, que declaraba `hashed_password`: el hash bcrypt
+# de CADA usuario salía en GET /users/ y en cualquier respuesta de usuario.
 class User(UserInDBBase):
-    # Excluimos hashed_password por defecto al retornar
-    # from_attributes = True ya se hereda de UserInDBBase
     pass
+
+
+# Uso interno: incluye el hash, nunca se usa como response_model.
+class UserInDB(UserInDBBase):
+    hashed_password: str
 
 # --- Nuevo Schema para cambio de contraseña ---
 class NewPassword(BaseModel):

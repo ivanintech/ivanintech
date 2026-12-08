@@ -124,6 +124,9 @@ class Settings(BaseSettings):
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
 
     EMAIL_TEST_USER: EmailStr = "test@example.com"
+    # La ruta /users/open la consultaba pero nunca estuvo declarada: cualquier
+    # intento de registro lanzaba AttributeError y devolvía 500.
+    USERS_OPEN_REGISTRATION: bool = True
     FIRST_SUPERUSER: EmailStr
     FIRST_SUPERUSER_PASSWORD: str
 
