@@ -37,8 +37,17 @@ async def get_current_user(session: SessionDep, token: TokenDep) -> User:
             detail="Could not validate credentials",
         )
     
+    if not token_data.sub:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Could not validate credentials",
+        )
+
     # ---> USER SEARCH <---
-    user = await crud_user.get_user(db=session, user_id=token_data.sub)
+    # `crud_user` es el MÓDULO (app.crud.crud_user); la instancia del CRUD está
+    # en `crud_user.user`. Con `crud_user.get_user(...)` se lanzaba AttributeError
+    # de módulo y TODOS los endpoints autenticados daban 500 con token válido.
+    user = await crud_user.user.get_by_id(db=session, user_id=token_data.sub)
     # ------------------------------------
 
     if not user:
@@ -57,7 +66,9 @@ async def get_current_user_or_none(
             token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
         )
         token_data = TokenPayload(**payload)
-        user = await crud_user.get_user(db=session, user_id=token_data.sub)
+        if not token_data.sub:
+            return None
+        user = await crud_user.user.get_by_id(db=session, user_id=token_data.sub)
         if not user or not user.is_active:
             return None
         return user

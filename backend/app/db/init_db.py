@@ -25,7 +25,7 @@ async def init_db(db: AsyncSession) -> None:
         # --- Part 1: Superuser ---
         logger.info("Checking/preparing initial superuser...")
         if settings.FIRST_SUPERUSER:
-            user = await crud.user.get_user_by_email(db, email=settings.FIRST_SUPERUSER)
+            user = await crud.user.get_by_email(db, email=settings.FIRST_SUPERUSER)
             if not user:
                 logger.info(f"Queueing superuser for creation: {settings.FIRST_SUPERUSER}")
                 user_in = UserCreate(
@@ -36,7 +36,7 @@ async def init_db(db: AsyncSession) -> None:
                     is_active=True,
                 )
                 # This just adds the user object to the session, no I/O yet
-                await crud.user.create_user(db=db, user_in=user_in)
+                await crud.user.create(db=db, obj_in=user_in)
             else:
                 logger.info(f"Superuser {settings.FIRST_SUPERUSER} already exists.")
         else:
