@@ -6,16 +6,13 @@ import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import ResourceSection from '@/components/recursos/ResourceSection';
 import ResourceForm from '@/components/recursos/ResourceForm';
+import ResourceTypeNav, { normalizaTipo, ordenaTipos, type TipoRecurso } from '@/components/recursos/ResourceTypeNav';
 import { getResourceLinks, pinResource, unpinResource, likeResource, dislikeResource } from '@/lib/api-client';
-
-const capitalize = (s: string) => {
-  if (typeof s !== 'string' || s.length === 0) return 'Otros';
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-};
 
 const RecursosPage: React.FC = () => {
   const [resources, setResources] = useState<ResourceLink[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [filtro, setFiltro] = useState<string | null>(null);
   const { user, token } = useAuth();
   const isAdmin = user?.is_superuser ?? false;
   const isLoggedIn = !!token;
@@ -100,9 +97,9 @@ const RecursosPage: React.FC = () => {
 
 
   const groupedResources = useMemo(() => {
-    if (resources.length === 0) return {};
+    if (resources.length === 0) return {} as Record<string, ResourceLink[]>;
     return resources.reduce((acc, resource) => {
-      const type = resource.resource_type || 'General';
+      const type = normalizaTipo(resource.resource_type);
       if (!acc[type]) {
         acc[type] = [];
       }
@@ -110,6 +107,21 @@ const RecursosPage: React.FC = () => {
       return acc;
     }, {} as Record<string, ResourceLink[]>);
   }, [resources]);
+
+  // Barra de tipos: cuántos hay de cada uno, en orden fijo. Sin esto, con 50
+  // recursos repartidos en 7 secciones, no hay forma de ver qué hay dentro
+  // sin bajar hasta el final de la página.
+  const tipos = useMemo<TipoRecurso[]>(
+    () => ordenaTipos(
+      Object.entries(groupedResources).map(([label, links]) => ({ label, count: links.length }))
+    ),
+    [groupedResources]
+  );
+
+  const visibles = useMemo(() => {
+    if (!filtro) return Object.entries(groupedResources);
+    return Object.entries(groupedResources).filter(([label]) => label === filtro);
+  }, [groupedResources, filtro]);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -135,17 +147,29 @@ const RecursosPage: React.FC = () => {
           </div>
         ) : (
           Object.keys(groupedResources).length > 0 ? (
-            Object.entries(groupedResources).map(([type, links]) => (
+            <>
+              <ResourceTypeNav
+                tipos={tipos}
+                total={resources.length}
+                activo={filtro}
+                onChange={(t) => {
+                  setFiltro(t);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+              {visibles.map(([type, links]) => (
                 <ResourceSection
                     key={type}
-                    title={capitalize(type)}
+                    title={type}
                     resources={links}
+                    initialCount={filtro ? links.length : 8}
                     isAdmin={isAdmin}
                     isLoggedIn={isLoggedIn}
                     onTogglePin={handleTogglePin}
-                    onVote={handleVote} // Pasar la nueva función
+                    onVote={handleVote}
                 />
-            ))
+              ))}
+            </>
           ) : (
             <div className="text-center py-16">
                  <p className="text-xl text-gray-600 dark:text-gray-400">No hay recursos disponibles en este momento.</p>
