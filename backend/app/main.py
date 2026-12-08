@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 import traceback
@@ -87,6 +88,12 @@ async def lifespan(app: FastAPI):
     # anteriores (`run_fetch_news_job`, `run_blog_draft_job`) apuntando a
     # funciones ya renombradas. Ninguno de estos jobs necesita sobrevivir a un
     # reinicio: son idempotentes y se reprograman solos en el lifespan.
+    # Interruptor para desarrollo: el backend local apunta a la MISMA base de
+    # datos que producción (Neon), así que arrancarlo disparaba el radar real,
+    # con sus llamadas a ScrapeCreators/YouTube y riesgo de publicar noticias.
+    # En Render la variable no existe, así que el comportamiento es idéntico.
+    jobs_on = os.getenv("DISABLE_BACKGROUND_JOBS") != "1"
+
     scheduler = AsyncIOScheduler()
     # El job corre a los 20 s del arranque y luego cada 6 h.
     scheduler.add_job(
@@ -114,8 +121,11 @@ async def lifespan(app: FastAPI):
     #     next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30), # Delay start
     # )
 
-    scheduler.start()
-    logger.info("APScheduler started with background jobs.")
+    if jobs_on:
+        scheduler.start()
+        logger.info("APScheduler started with background jobs.")
+    else:
+        logger.info("[dev] DISABLE_BACKGROUND_JOBS=1: radar y jobs desactivados.")
 
     # --- Database Seeding ---
     # This is the main part: we call our seed_data function to populate the DB.
@@ -139,13 +149,15 @@ async def lifespan(app: FastAPI):
                 logger.error(f"Error during database synchronization: {e}", exc_info=True)
 
     # --- Initial Background Tasks ---
-    logger.info("Scheduling non-critical background tasks...")
-    asyncio.create_task(load_initial_data_background())
-    
+    if jobs_on:
+        logger.info("Scheduling non-critical background tasks...")
+        asyncio.create_task(load_initial_data_background())
+
     yield
-    
+
     logger.info("--- Application Shutting Down ---")
-    scheduler.shutdown(wait=True)
+    if jobs_on:
+        scheduler.shutdown(wait=True)
     logger.info("APScheduler shut down gracefully.")
 
 

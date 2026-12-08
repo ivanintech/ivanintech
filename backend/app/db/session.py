@@ -58,7 +58,14 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             yield session
             logger.debug("--- [get_db] Sesión DB yielded --- ") # LOG AÑADIDO (DEBUG)
         except Exception as e:
-            logger.error(f"--- [get_db] Error durante yield de sesión: {e} ---", exc_info=True) # LOG AÑADIDO
+            # Un 401/403/404 es flujo normal (p.ej. el visitante sin sesión que
+            # llama a un endpoint protegido). Loguearlo como error con traceback
+            # llenaba los logs de Render de ruido por cada bot que pasaba.
+            status = getattr(e, "status_code", None)
+            if isinstance(status, int) and status < 500:
+                logger.debug(f"--- [get_db] Cerrando por respuesta {status} ---")
+            else:
+                logger.error(f"--- [get_db] Error durante yield de sesión: {e} ---", exc_info=True) # LOG AÑADIDO
             await session.rollback() # Hacer rollback en caso de error durante el yield
             raise # Relanzar para que FastAPI lo maneje
         finally:
