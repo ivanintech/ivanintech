@@ -311,7 +311,7 @@ export default function BlogPage({ initialPosts = [] }: { initialPosts?: BlogPos
       )}
 
       {/* Sección de Blog Posts */}
-      {isLoadingBlogPosts && <p className="text-center py-10">Loading posts...</p>}
+      {isLoadingBlogPosts && <p className="text-center py-10">Cargando publicaciones...</p>}
       {!isLoadingBlogPosts && blogError && <p className="text-destructive text-center">{blogError}</p>}
       {!isLoadingBlogPosts && !blogError && filteredBlogPosts.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
@@ -339,7 +339,7 @@ export default function BlogPage({ initialPosts = [] }: { initialPosts?: BlogPos
         </div>
       )}
       {!isLoadingBlogPosts && !blogError && filteredBlogPosts.length === 0 && (
-        <p className="text-center text-muted-foreground">No blog posts found matching your criteria.</p>
+        <p className="text-center text-muted-foreground">No hay publicaciones que coincidan con la búsqueda.</p>
       )}
 
       {/* Separador opcional */}
