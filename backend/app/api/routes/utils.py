@@ -29,3 +29,29 @@ def test_email(email_to: EmailStr) -> Message:
 @router.get("/health-check/")
 def health_check() -> bool:
     return True
+
+
+@router.get(
+    "/config-check/",
+    dependencies=[Depends(get_current_active_superuser)],
+)
+def config_check() -> dict:
+    """Qué integraciones externas están configuradas (solo presencia, nunca valores).
+
+    Sirve para saber desde fuera si una variable llegó al entorno de despliegue
+    sin abrir el dashboard: el radar degrada en silencio si le falta una key, y
+    así el fallo se ve en un segundo en vez de descubrirlo por el contenido.
+    """
+    from app.core.config import settings
+
+    def hay(nombre: str) -> bool:
+        return bool((getattr(settings, nombre, None) or "").strip())
+
+    return {
+        "env": settings.ENVIRONMENT,
+        "youtube_api_key": hay("YOUTUBE_API_KEY"),
+        "scrapecreators_api_key": hay("SCRAPECREATORS_API_KEY"),
+        "gemini_api_key": hay("GEMINI_API_KEY"),
+        "deepinfra_api_key": hay("DEEPINFRA_API_KEY"),
+        "database": "postgres" if "postgres" in str(settings.SQLALCHEMY_DATABASE_URI) else "other",
+    }
