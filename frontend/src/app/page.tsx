@@ -9,6 +9,7 @@ import { ProjectCard } from '@/components/project-card';
 import { BlogPostPreview } from '@/components/blog-post-preview';
 import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
 import { BlogPostPreviewSkeleton } from '@/components/blog-post-preview-skeleton';
+import Hero3DLoader from '@/components/home/hero-3d-loader';
 import type { Project, HomePageBlogPost } from '@/types';
 import { API_V1_URL } from '@/lib/api-client';
 import { getProcessedLinkedInPosts, adaptLinkedInPostForHomePage } from '@/lib/linkedin-posts-data';
@@ -130,9 +131,21 @@ const facts = [
 export default function HomePage() {
   return (
     <main className="flex flex-col items-center">
-      {/* Hero Section */}
-      <section className="w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
-        <div className="container mx-auto px-4 text-center">
+      {/* Hero Section: escena 3D de fondo + contenido legible encima */}
+      <section className="relative isolate w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
+        {/* Canvas 3D: absoluto, detrás, sin capturar clics (pointer-events-none) */}
+        <Hero3DLoader />
+        {/*
+          Overlay de legibilidad: un degradado radial centrado en el texto que
+          aclara (claro) u oscurece (oscuro) la zona del h1 para garantizar
+          contraste AA sobre las partículas. Sin él, los puntos 3D se cruzan
+          por detrás de las letras y bajan el contraste del texto.
+        */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_65%)]"
+        />
+        <div className="container relative z-10 mx-auto px-4 text-center">
           <h1 className="text-5xl md:text-7xl font-bold mb-6 text-foreground animate-fade-in-up">
             Iván In Tech
           </h1>
