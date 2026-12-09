@@ -21,9 +21,27 @@ const nextConfig = {
       { protocol: 'https', hostname: '**.supabase.co' },
       { protocol: 'https', hostname: 'ivanintech.com' },
       { protocol: 'https', hostname: '**.render.com' },
-      { protocol: 'https', hostname: '**' },
-      { protocol: 'http', hostname: '**' },
+      // NO poner aquí `hostname: '**'`: con ese comodín cualquiera puede usar
+      // ivanintech.com/_next/image?url=… para que el servidor descargue y
+      // reconvierta imágenes de dominios ajenos (CPU y ancho de banda gratis).
     ],
+  },
+  // Cabeceras de seguridad: el sitio no tenía ninguna. Sin ellas es embebible
+  // en un iframe ajeno (clickjacking) y no fuerza HTTPS desde la aplicación.
+  // La CSP se deja fuera a propósito: requiere probar orígenes uno a uno.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
   },
   // Proxy del API: sin esto, `ivanintech.com/api/v1/*` devolvía 404/308 porque
   // el frontend no tiene backend propio. Con el rewrite, el mismo origen sirve

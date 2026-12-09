@@ -8,8 +8,9 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__) # Configurar logger
 
-# Añadir log para depuración
-print(f"[session.py] Intentando conectar a: {settings.SQLALCHEMY_DATABASE_URI}")
+# Sin la URI en el log: llevaba usuario y contraseña de la base de datos
+# directos a stdout, y stdout en Render es un log que se guarda.
+logger.info("[session.py] Creando engine de base de datos")
 
 # Crear engine ASÍNCRONO
 # connect_args no aplica directamente a aiosqlite de la misma forma, 

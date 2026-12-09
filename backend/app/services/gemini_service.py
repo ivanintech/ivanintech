@@ -43,7 +43,9 @@ async def get_content_from_url(url: str) -> ExtractedContent:
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.5',
         }
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=False) as client:
+        # verify=True: esta petición la dispara una URL que puede venir del
+        # usuario, así que desactivar TLS convertía el servidor en blanco de MITM.
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=True) as client:
             response = await client.get(url, headers=headers)
             response.raise_for_status()
         

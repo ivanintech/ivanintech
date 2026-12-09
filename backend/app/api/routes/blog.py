@@ -50,10 +50,11 @@ async def read_blog_posts(
 ):
     """Retrieve blog posts. Optionally filter by status."""
     logger.info(f"[API Blog] Reading blog posts with skip={skip}, limit={limit}, status_filter={status_filter}")
-    # Un visitante anónimo solo ve lo publicado. Un superusuario puede pedir
-    # cualquier estado (incluidos borradores) pasando status_filter=draft.
+    # Un visitante anónimo solo ve lo publicado, pase lo que pase.
+    # Antes solo se forzaba cuando status_filter era None, así que cualquiera
+    # podía pedir /blog/?status_filter=draft y leer los borradores.
     es_admin = bool(getattr(current_user, "is_superuser", False))
-    if status_filter is None and not es_admin:
+    if not es_admin:
         status_filter = schemas.blog.BlogPostStatus.PUBLISHED
     try:
         posts = await crud.blog_post.get_multi(db=db, skip=skip, limit=limit, status=status_filter)
