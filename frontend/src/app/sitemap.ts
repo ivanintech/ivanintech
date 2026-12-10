@@ -55,6 +55,14 @@ async function getNewsItems(): Promise<NewsItem[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
+    {
+      // Version en ingles de la portada. El hreflang de cada pagina es lo que
+      // le dice a Google que ambas son la misma pagina en dos idiomas.
+      url: `${BASE_URL}/en`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+      alternates: { languages: { es: BASE_URL, en: `${BASE_URL}/en` } },
+    },
     { url: `${BASE_URL}/portfolio`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE_URL}/sobre-mi`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/blog`, changeFrequency: "daily", priority: 0.9 },

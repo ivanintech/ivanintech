@@ -3,6 +3,7 @@
 // ninguna capa (cache-control: no-store), que es la causa del LCP de 3 s.
 export const revalidate = 3600;
 
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -14,9 +15,23 @@ import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
 import { BlogPostPreviewSkeleton } from '@/components/blog-post-preview-skeleton';
 import Hero3DLoader from '@/components/home/hero-3d-loader';
 import HeroBackdrop from '@/components/home/hero-backdrop';
+import { LanguageSwitch } from '@/components/layout/language-switch';
 import type { Project, HomePageBlogPost } from '@/types';
 import { API_V1_URL } from '@/lib/api-client';
 import { getProcessedLinkedInPosts, adaptLinkedInPostForHomePage } from '@/lib/linkedin-posts-data';
+
+// El espanol es la version canonica; /en es su espejo en ingles. hreflang le
+// dice a Google que son la misma pagina en dos idiomas, no contenido duplicado.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: 'https://ivanintech.com',
+    languages: {
+      es: 'https://ivanintech.com',
+      en: 'https://ivanintech.com/en',
+      'x-default': 'https://ivanintech.com',
+    },
+  },
+};
 
 // --- DATA FETCHING ---
 
@@ -174,6 +189,10 @@ export default function HomePage() {
             >
               Ver Proyectos
             </Link>
+          </div>
+          {/* Mismo patron que en /en: el espanol es la version por defecto. */}
+          <div className="mt-8 flex justify-center">
+            <LanguageSwitch actual="es" />
           </div>
         </div>
       </section>
