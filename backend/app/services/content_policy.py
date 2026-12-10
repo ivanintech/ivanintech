@@ -35,7 +35,7 @@ TEMAS_VETADOS: dict[str, str] = {
     "politica_partidista": (
         r"\b(trump|biden|harris|desantis|congress|senate|congreso de los "
         r"diputados|elecciones generales|trade truce|tariff|arancel|"
-        r"g7 leaders|g20 leaders)\b"
+        r"g7|g20|israel-iran)\b"
     ),
     "publirreportaje": (
         r"\b(sponsored post|sponsored content|press release|comunicado de "

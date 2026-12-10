@@ -65,6 +65,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     { url: `${BASE_URL}/portfolio`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE_URL}/sobre-mi`, changeFrequency: "monthly", priority: 0.8 },
+    {
+      url: `${BASE_URL}/en/noticias`,
+      changeFrequency: "daily",
+      priority: 0.75,
+      alternates: { languages: { es: `${BASE_URL}/noticias`, en: `${BASE_URL}/en/noticias` } },
+    },
     { url: `${BASE_URL}/blog`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/noticias`, changeFrequency: "daily", priority: 0.7 },
     { url: `${BASE_URL}/recursos`, changeFrequency: "weekly", priority: 0.7 },

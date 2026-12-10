@@ -7,6 +7,7 @@
 // los buscadores ven contenido real.
 import type { Metadata } from 'next';
 import { API_V1_URL } from '@/lib/api-client';
+import { filtraNoticias } from '@/lib/idioma';
 import type { NewsItem } from '@/types';
 import NoticiasClient from './NoticiasClient';
 
@@ -18,7 +19,15 @@ export const metadata: Metadata = {
   title: 'Actualidad en IA & Tech | Iván In Tech',
   description:
     'Noticias de inteligencia artificial y tecnología seleccionadas y analizadas: modelos, investigación, hardware y empresa, con enlace a la fuente original.',
-  alternates: { canonical: 'https://ivanintech.com/noticias' },
+  alternates: {
+    canonical: 'https://ivanintech.com/noticias',
+    languages: {
+      es: 'https://ivanintech.com/noticias',
+      en: 'https://ivanintech.com/en/noticias',
+      'x-default': 'https://ivanintech.com/noticias',
+    },
+    types: { 'application/rss+xml': 'https://ivanintech.com/feed.xml' },
+  },
   openGraph: {
     title: 'Actualidad en IA & Tech | Iván In Tech',
     description:
@@ -45,6 +54,9 @@ async function getNews(): Promise<NewsItem[]> {
 }
 
 export default async function NoticiasPage() {
-  const news = await getNews();
+  const todas = await getNews();
+  // Solo las escritas en espanol y fuera de los temas vetados: las inglesas
+  // viven en /en/noticias y no deben aparecer en un sitio que se declara es-ES.
+  const news = filtraNoticias(todas, 'es');
   return <NoticiasClient initialNews={news} />;
 }

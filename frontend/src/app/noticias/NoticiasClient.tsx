@@ -4,15 +4,60 @@
 // recarga. Los datos llegan ya resueltos desde el servidor (initialNews), de
 // modo que el HTML que recibe un buscador trae las tarjetas dentro. Antes se
 // pedian en un useEffect y el HTML salia vacio: 100 noticias invisibles.
+//
+// Sirve a las dos versiones del sitio. /noticias le pasa idioma 'es' y
+// /en/noticias 'en'; los textos de interfaz y el filtro de noticias cambian con
+// esa prop, para no duplicar 250 lineas de componente.
 import { useState, useMemo } from 'react';
 import type { NewsItem, NewsItemCreate } from '@/types';
 import { API_V1_URL } from '@/lib/api-client';
+import { filtraNoticias } from '@/lib/idioma';
 import { NewsCard } from '@/components/content/NewsCard';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/context/AuthContext';
 import { PlusCircle } from 'lucide-react';
 import { AddNewsModal } from '@/components/admin/AddNewsModal';
 import { toast } from 'sonner';
+
+/** Textos de interfaz en los dos idiomas del sitio. */
+const TEXTOS = {
+  es: {
+    error: 'No se pudieron cargar las noticias.',
+    titulo: 'Actualidad en IA & Tech',
+    subtitulo:
+      'Un feed de noticias seleccionadas y analizadas con IA para mantenerte al día con los avances más importantes del sector.',
+    anadir: 'Añadir Noticia',
+    todas: 'Todas',
+    ultimas: 'Últimas Noticias',
+    semana: 'Esta Semana',
+    mes: 'Este Mes',
+    cargando: 'Cargando noticias',
+    vacioSector: (s: string | null) =>
+      s ? `No hay noticias disponibles para el sector "${s}".` : 'No hay noticias disponibles.',
+    noAuth: 'No estás autenticado.',
+    creada: '¡Noticia creada con éxito!',
+    errorCrear: (d: string) => `Error al crear noticia: ${d}`,
+    agregar: 'Añadir Noticia',
+  },
+  en: {
+    error: 'Could not load the news.',
+    titulo: 'AI & Tech News',
+    subtitulo:
+      'A feed of news selected and analysed with AI to keep you up to date with the most important advances in the field.',
+    anadir: 'Add news',
+    todas: 'All',
+    ultimas: 'Latest',
+    semana: 'This week',
+    mes: 'This month',
+    cargando: 'Loading news',
+    vacioSector: (s: string | null) =>
+      s ? `No news available for the sector "${s}".` : 'No news available.',
+    noAuth: 'You are not signed in.',
+    creada: 'News item created.',
+    errorCrear: (d: string) => `Could not create the news item: ${d}`,
+    agregar: 'Add news',
+  },
+} as const;
 
 // Deriva los sectores mas frecuentes para los botones de filtro.
 const getTopSectorsFromNews = (news: NewsItem[], limit: number = 10): string[] => {
@@ -33,9 +78,18 @@ const getTopSectorsFromNews = (news: NewsItem[], limit: number = 10): string[] =
 
 interface Props {
   initialNews: NewsItem[];
+  idioma?: 'es' | 'en';
+  /**
+   * 'reciente' agrupa por ultimas / semana / mes, que es lo correcto para un
+   * feed vivo. 'archivo' lista todo por fecha, sin ventana temporal: las
+   * noticias en ingles son legado de meses atras y con la agrupacion normal
+   * no aparecia ninguna.
+   */
+  agrupacion?: 'reciente' | 'archivo';
 }
 
-export default function NoticiasClient({ initialNews }: Props) {
+export default function NoticiasClient({ initialNews, idioma = 'es', agrupacion = 'reciente' }: Props) {
+  const t = TEXTOS[idioma];
   const { user, token } = useAuth();
   const [allNewsData, setAllNewsData] = useState<NewsItem[]>(initialNews);
   const [topSectors, setTopSectors] = useState<string[]>(() => getTopSectorsFromNews(initialNews));
@@ -52,11 +106,13 @@ export default function NoticiasClient({ initialNews }: Props) {
       const response = await fetch(`${API_V1_URL}/news?limit=100`);
       if (!response.ok) throw new Error(`API Error ${response.status}`);
       const data: NewsItem[] = await response.json();
-      setAllNewsData(data);
-      setTopSectors(getTopSectorsFromNews(data));
+      // Mismo filtro que el servidor: idioma y temas vetados.
+      const listas = filtraNoticias(data, idioma);
+      setAllNewsData(listas);
+      setTopSectors(getTopSectorsFromNews(listas));
     } catch (err) {
       console.error("[NoticiasClient] Error fetching news:", err);
-      setError("No se pudieron cargar las noticias.");
+      setError(t.error);
       setAllNewsData([]);
       setTopSectors([]);
     } finally {
@@ -99,6 +155,16 @@ export default function NoticiasClient({ initialNews }: Props) {
     const semana: typeof sortedNewsWithDates = [];
     const mes: typeof sortedNewsWithDates = [];
 
+    // Modo archivo: todo por fecha, sin descartar por antiguedad, con un tope
+    // para no servir cientos de tarjetas en un solo HTML.
+    if (agrupacion === 'archivo') {
+      return {
+        ultimasNoticias: sortedNewsWithDates.slice(0, 60),
+        noticiasSemana: [],
+        masNoticias: [],
+      };
+    }
+
     sortedNewsWithDates.forEach(item => {
       if (!item.publishedDateObject) return;
       const diffDays = Math.floor((now.getTime() - item.publishedDateObject.getTime()) / MS_PER_DAY);
@@ -108,7 +174,7 @@ export default function NoticiasClient({ initialNews }: Props) {
     });
 
     return { ultimasNoticias: ultimas, noticiasSemana: semana, masNoticias: mes };
-  }, [sortedNewsWithDates]);
+  }, [sortedNewsWithDates, agrupacion]);
 
   const renderNewsSection = (title: string, news: (NewsItem & { publishedDateObject: Date | null })[]) => {
     if (news.length === 0) return null;
@@ -117,7 +183,7 @@ export default function NoticiasClient({ initialNews }: Props) {
         <h2 className="text-3xl font-bold mb-6 text-foreground">{title}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-auto">
           {news.map((item) => (
-            <NewsCard key={item.id} item={item} className="h-full" />
+            <NewsCard key={item.id} item={item} className="h-full" basePath={idioma === 'en' ? '/en/noticias' : '/noticias'} />
           ))}
         </div>
       </section>
@@ -129,7 +195,7 @@ export default function NoticiasClient({ initialNews }: Props) {
 
   const handleConfirmAddNews = async (newsData: NewsItemCreate) => {
     if (!token) {
-      toast.error("No estás autenticado.");
+      toast.error(t.noAuth);
       return;
     }
     try {
@@ -145,16 +211,16 @@ export default function NoticiasClient({ initialNews }: Props) {
       if (!response.ok) {
         const errorData = await response.json();
         console.error("Error al crear la noticia (respuesta no ok):", errorData);
-        toast.error(`Error al crear noticia: ${errorData.detail || 'Error desconocido'}`);
+        toast.error(t.errorCrear(errorData.detail || 'desconocido'));
         return;
       }
 
-      toast.success("¡Noticia creada con éxito!");
+      toast.success(t.creada);
       loadNews();
       handleCloseAddNewsModal();
     } catch (err) {
       console.error("Error al crear la noticia (catch):", err);
-      toast.error(`Error al crear noticia: ${err instanceof Error ? err.message : 'Error de red o desconocido'}`);
+      toast.error(t.errorCrear(err instanceof Error ? err.message : 'red'));
     }
   };
 
@@ -168,15 +234,15 @@ export default function NoticiasClient({ initialNews }: Props) {
       <section className="bg-muted dark:bg-card border-b border-border py-20 md:py-28">
         <div className="container mx-auto text-center">
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-primary mb-4">
-            Actualidad en IA &amp; Tech
+            {t.titulo}
           </h1>
           <p className="text-lg md:text-xl mt-4 mb-8 text-muted-foreground max-w-3xl mx-auto">
-            Un feed de noticias seleccionadas y analizadas con IA para mantenerte al día con los avances más importantes del sector.
+            {t.subtitulo}
           </p>
           {user?.is_superuser && (
             <Button onClick={handleOpenAddNewsModal} size="lg">
               <PlusCircle className="mr-2 h-5 w-5" />
-              Añadir Noticia
+              {t.anadir}
             </Button>
           )}
         </div>
@@ -198,7 +264,7 @@ export default function NoticiasClient({ initialNews }: Props) {
             onClick={() => setSelectedSector(null)}
             className="rounded-full"
           >
-            Todas
+            {t.todas}
           </Button>
           {topSectors.map((sector) => (
             <Button
@@ -215,7 +281,7 @@ export default function NoticiasClient({ initialNews }: Props) {
         {isLoading && (
           // Esqueletos en vez de un texto suelto: mantiene la retícula y evita
           // el salto de layout cuando llegan las noticias.
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true" aria-label="Cargando noticias">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true" aria-label={t.cargando}>
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
                 <div className="aspect-video w-full animate-pulse bg-muted" />
@@ -233,13 +299,13 @@ export default function NoticiasClient({ initialNews }: Props) {
 
         {!isLoading && !error && (
           <>
-            {renderNewsSection("Últimas Noticias", groupedNews.ultimasNoticias)}
-            {renderNewsSection("Esta Semana", groupedNews.noticiasSemana)}
-            {renderNewsSection("Este Mes", groupedNews.masNoticias)}
+            {renderNewsSection(t.ultimas, groupedNews.ultimasNoticias)}
+            {renderNewsSection(t.semana, groupedNews.noticiasSemana)}
+            {renderNewsSection(t.mes, groupedNews.masNoticias)}
 
             {!hasNewsToDisplay && (
               <p className="text-center text-muted-foreground mt-12 text-lg">
-                No hay noticias disponibles para {selectedSector ? `el sector "${selectedSector}"` : 'mostrar'}.
+                {t.vacioSector(selectedSector)}
               </p>
             )}
           </>

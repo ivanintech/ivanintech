@@ -174,8 +174,14 @@ export default function HomePageEn() {
               See projects
             </Link>
           </div>
-          <div className="mt-8 flex justify-center">
+          <div className="mt-8 flex flex-col items-center gap-4">
             <LanguageSwitch actual="en" />
+            <Link
+              href="/en/noticias"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors"
+            >
+              AI &amp; Tech news →
+            </Link>
           </div>
         </div>
       </section>

@@ -13,6 +13,7 @@ const dateFormatter = new Intl.DateTimeFormat('es-ES', {
 });
 
 interface NewsCardProps {
+  basePath?: string;
   item: NewsItem; // Usar el tipo correcto NewsItem
   className?: string; // Mantenemos className para flexibilidad desde el padre
 }
@@ -31,7 +32,8 @@ const getCardSizeClasses = (rating: number | null | undefined): string => {
   return 'md:col-span-1';
 };
 
-export function NewsCard({ item, className }: NewsCardProps) {
+export function NewsCard({ item, className, basePath = '/noticias' }: NewsCardProps) {
+  const href = `${basePath}/${item.id}`;
   // Recibimos publishedAt como string
   let publishedDateObject: Date | null = null;
   try {
@@ -62,7 +64,7 @@ export function NewsCard({ item, className }: NewsCardProps) {
       // La tarjeta lleva a la ficha propia (/noticias/<id>) y no directa al
       // medio: es lo que convierte cada noticia en una pagina indexable y
       // compartible. La fuente original queda como boton dentro de la ficha.
-      href={`/noticias/${item.id}`}
+      href={href}
       className={finalClassName} // Usamos las clases finales
     >
       {/* Imagen o Placeholder */}
