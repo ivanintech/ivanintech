@@ -1,185 +1,65 @@
-'use client';
-
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+// /recursos — capa de servidor.
+//
+// Igual que /noticias: el render inicial de un componente 'use client' SI ocurre
+// en el servidor. Lo que dejaba la pagina vacia para Google era pedir los datos
+// en un useEffect. Aqui se piden antes de renderizar y se pasan ya resueltos.
+import type { Metadata } from 'next';
+import { API_V1_URL } from '@/lib/api-client';
 import type { ResourceLink } from '@/types';
-import { useAuth } from '@/context/AuthContext';
-import { toast } from 'sonner';
-import ResourceSection from '@/components/recursos/ResourceSection';
-import ResourceForm from '@/components/recursos/ResourceForm';
-import ResourceTypeNav, { normalizaTipo, ordenaTipos, type TipoRecurso } from '@/components/recursos/ResourceTypeNav';
-import { getResourceLinks, pinResource, unpinResource, likeResource, dislikeResource } from '@/lib/api-client';
+import RecursosClient from './RecursosClient';
 
-const RecursosPage: React.FC = () => {
-  const [resources, setResources] = useState<ResourceLink[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [filtro, setFiltro] = useState<string | null>(null);
-  const { user, token } = useAuth();
-  const isAdmin = user?.is_superuser ?? false;
-  const isLoggedIn = !!token;
+export const revalidate = 900;
 
-  const fetchResources = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const fetchedResources = await getResourceLinks();
-      // Calcular la propiedad 'is_new' en el cliente
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-      const processedResources = fetchedResources.map(res => ({
-        ...res,
-        is_new: new Date(res.created_at) > sevenDaysAgo,
-      }));
-
-      setResources(processedResources);
-    } catch (error) {
-      console.error('Error fetching resources:', error);
-      toast.error('No se pudieron cargar los recursos.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchResources();
-  }, [fetchResources]);
-
-  const handleResourceAdded = (newResource: ResourceLink) => {
-    fetchResources(); // Recargamos todo para re-ordenar
-    toast.success(`Recurso "${newResource.title}" añadido con éxito.`);
-  };
-
-  const handleTogglePin = async (resourceId: string, currentPinStatus: boolean) => {
-    if (!token) return;
-    try {
-      const action = currentPinStatus ? unpinResource : pinResource;
-      await action(token, resourceId);
-      // Recargamos todo para que el backend re-ordene correctamente
-      fetchResources();
-      toast.success(`Recurso ${currentPinStatus ? 'desfijado' : 'fijado'}.`);
-    } catch (error) {
-      console.error('Error pinning resource:', error);
-      toast.error('Error al cambiar el estado de fijado.');
-    }
-  };
-
-  const handleVote = async (resourceId: string, voteType: 'like' | 'dislike') => {
-    if (!token) {
-      toast.error("Debes iniciar sesión para votar.");
-      return;
-    }
-
-    // Actualización optimista
-    setResources(prev =>
-      prev.map(r => {
-        if (r.id === resourceId) {
-          const newLikes = voteType === 'like' ? (r.likes || 0) + 1 : r.likes;
-          const newDislikes = voteType === 'dislike' ? (r.dislikes || 0) + 1 : r.dislikes;
-          return { ...r, likes: newLikes, dislikes: newDislikes };
-        }
-        return r;
-      })
-    );
-
-    try {
-      const action = voteType === 'like' ? likeResource : dislikeResource;
-      const { message } = await action(token, resourceId);
-      
-      toast.info(message);
-      // El backend ahora reordena y puede borrar, así que lo más seguro es recargar.
-      await fetchResources();
-
-    } catch (error) {
-      const errorMessage = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Error al registrar el voto.';
-      toast.error(errorMessage);
-      fetchResources();
-    }
-  };
-
-
-  const groupedResources = useMemo(() => {
-    if (resources.length === 0) return {} as Record<string, ResourceLink[]>;
-    return resources.reduce((acc, resource) => {
-      const type = normalizaTipo(resource.resource_type);
-      if (!acc[type]) {
-        acc[type] = [];
-      }
-      acc[type].push(resource);
-      return acc;
-    }, {} as Record<string, ResourceLink[]>);
-  }, [resources]);
-
-  // Barra de tipos: cuántos hay de cada uno, en orden fijo. Sin esto, con 50
-  // recursos repartidos en 7 secciones, no hay forma de ver qué hay dentro
-  // sin bajar hasta el final de la página.
-  const tipos = useMemo<TipoRecurso[]>(
-    () => ordenaTipos(
-      Object.entries(groupedResources).map(([label, links]) => ({ label, count: links.length }))
-    ),
-    [groupedResources]
-  );
-
-  const visibles = useMemo(() => {
-    if (!filtro) return Object.entries(groupedResources);
-    return Object.entries(groupedResources).filter(([label]) => label === filtro);
-  }, [groupedResources, filtro]);
-
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <header className="text-center mb-12">
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-5xl md:text-6xl">
-          Centro de Recursos
-        </h1>
-        <p className="mt-3 max-w-2xl mx-auto text-lg text-gray-500 dark:text-gray-400 sm:mt-4">
-          Una colección de herramientas, artículos y vídeos curada por la comunidad.
-        </p>
-      </header>
-
-      {isLoggedIn && (
-        <div className="mb-12">
-          <ResourceForm onResourceAdded={handleResourceAdded} />
-        </div>
-      )}
-
-      <main>
-        {isLoading ? (
-          <div className="text-center">
-            <p className="text-lg text-gray-500 dark:text-gray-400">Cargando recursos...</p>
-          </div>
-        ) : (
-          Object.keys(groupedResources).length > 0 ? (
-            <>
-              <ResourceTypeNav
-                tipos={tipos}
-                total={resources.length}
-                activo={filtro}
-                onChange={(t) => {
-                  setFiltro(t);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-              {visibles.map(([type, links]) => (
-                <ResourceSection
-                    key={type}
-                    title={type}
-                    resources={links}
-                    initialCount={filtro ? links.length : 8}
-                    isAdmin={isAdmin}
-                    isLoggedIn={isLoggedIn}
-                    onTogglePin={handleTogglePin}
-                    onVote={handleVote}
-                />
-              ))}
-            </>
-          ) : (
-            <div className="text-center py-16">
-                 <p className="text-xl text-gray-600 dark:text-gray-400">No hay recursos disponibles en este momento.</p>
-                 <p className="text-md text-gray-500 dark:text-gray-500 mt-2">¡Sé el primero en añadir uno!</p>
-            </div>
-          )
-        )}
-      </main>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: 'Recursos de IA y desarrollo | Iván In Tech',
+  description:
+    'Colección curada de herramientas, artículos y vídeos de inteligencia artificial, desarrollo web y datos, con enlace directo a cada recurso.',
+  alternates: { canonical: 'https://ivanintech.com/recursos' },
+  openGraph: {
+    title: 'Recursos de IA y desarrollo | Iván In Tech',
+    description: 'Herramientas, artículos y vídeos de IA y desarrollo, curados uno a uno.',
+    url: 'https://ivanintech.com/recursos',
+    siteName: 'Iván In Tech',
+    type: 'website',
+  },
 };
 
-export default RecursosPage;
+/** Marca los recursos de los ultimos 7 dias, igual que hacia el cliente. */
+function marcarNuevos(resources: ResourceLink[]): ResourceLink[] {
+  const sieteDias = new Date();
+  sieteDias.setDate(sieteDias.getDate() - 7);
+  return resources.map((r) => ({
+    ...r,
+    is_new: r.created_at ? new Date(r.created_at) > sieteDias : false,
+  }));
+}
+
+async function getRecursos(): Promise<ResourceLink[]> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    let res: Response;
+    try {
+      res = await fetch(`${API_V1_URL}/resource-links/`, {
+        next: { revalidate: 900 },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+    if (!res.ok) return [];
+    const data = await res.json();
+    // El endpoint puede devolver un array o { items }
+    const lista: ResourceLink[] = Array.isArray(data) ? data : (data.items ?? []);
+    return marcarNuevos(lista);
+  } catch (error) {
+    // La pagina debe seguir existiendo aunque la API no responda.
+    console.error('getRecursos degradado:', (error as Error)?.message);
+    return [];
+  }
+}
+
+export default async function RecursosPage() {
+  const recursos = await getRecursos();
+  return <RecursosClient initialResources={recursos} />;
+}
