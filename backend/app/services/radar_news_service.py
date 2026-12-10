@@ -22,6 +22,7 @@ import json
 import logging
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from sqlalchemy import select
@@ -479,8 +480,45 @@ REGLAS:
         return None
 
 
+def _normalizar_url(url: str) -> str:
+    """URL canónica, para comparar duplicados y guardar una sola forma.
+
+    El mismo vídeo llega como youtube.com/watch?v=X, youtu.be/X o con ?t=123
+    según el canal. Comparando la cadena tal cual, _existe no reconocía lo ya
+    publicado y entraba como noticia nueva: así es como el radar publicaba
+    "duplicados" que en realidad eran variantes de una URL existente.
+    """
+    raw = str(url).strip()
+    try:
+        p = urlsplit(raw)
+    except Exception:  # noqa: BLE001
+        return raw
+
+    host = (p.netloc or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+
+    video_id = ""
+    if host in ("youtube.com", "m.youtube.com"):
+        video_id = parse_qs(p.query).get("v", [""])[0]
+    elif host == "youtu.be":
+        video_id = p.path.lstrip("/").split("/")[0]
+    if video_id:
+        return f"https://www.youtube.com/watch?v={video_id}"
+
+    if host.startswith("m."):
+        host = host[2:]
+    return f"https://{host}{p.path.rstrip('/')}"
+
+
 async def _existe(db: AsyncSession, url: str) -> bool:
-    r = await db.execute(select(NewsItem.id).where(NewsItem.url == url).limit(1))
+    # Se compara contra la forma original y la canónica: las filas antiguas se
+    # guardaron sin normalizar y dejarlas fuera reintroduce los duplicados.
+    canon = _normalizar_url(url)
+    candidatos = {url, canon}
+    r = await db.execute(
+        select(NewsItem.id).where(NewsItem.url.in_(list(candidatos))).limit(1)
+    )
     return r.scalar_one_or_none() is not None
 
 
@@ -612,7 +650,9 @@ async def fetch_and_store_news(db: AsyncSession, user: User, dry_run: bool = Fal
 
                 db.add(NewsItem(
                     title=datos["title"][:200],
-                    url=url,
+                    # Canónica: así el siguiente pase la reconoce como existente
+                    # aunque la fuente la sirva con otra variante.
+                    url=_normalizar_url(url),
                     sourceName=c["canal"],
                     description=datos.get("description"),
                     imageUrl=thumb,
