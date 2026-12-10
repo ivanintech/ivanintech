@@ -1,7 +1,6 @@
 "use client"; // Marcar como Client Component debido al onError en Image
 
 import Link from 'next/link';
-import Image from 'next/image';
 import type { NewsItem } from '@/types'; // Usar el tipo correcto
 import { cn } from '@/lib/utils'; // Para combinar clases condicionalmente
 import { StarRating } from '@/components/ui/StarRating'; // Importar el nuevo componente
@@ -57,9 +56,10 @@ export function NewsCard({ item, className }: NewsCardProps) {
 
   return (
     <Link 
-      href={item.url || '#'} // <-- CORREGIDO: usar url
-      target="_blank" // Abrir en nueva pestaña
-      rel="noopener noreferrer" // Seguridad y SEO
+      // La tarjeta lleva a la ficha propia (/noticias/<id>) y no directa al
+      // medio: es lo que convierte cada noticia en una pagina indexable y
+      // compartible. La fuente original queda como boton dentro de la ficha.
+      href={`/noticias/${item.id}`}
       className={finalClassName} // Usamos las clases finales
     >
       {/* Imagen o Placeholder */}
@@ -67,22 +67,19 @@ export function NewsCard({ item, className }: NewsCardProps) {
         "relative aspect-video bg-muted flex items-center justify-center text-muted-foreground overflow-hidden",
       )}>
         {item.imageUrl ? ( // <-- CORREGIDO: usar imageUrl
-          <Image 
-              src={item.imageUrl} // <-- CORREGIDO: usar imageUrl
+          /* <img> a proposito, no next/image: las portadas vienen de decenas de
+             medios distintos y el optimizador solo sirve dominios declarados en
+             remotePatterns. Abrirlo a '**' convertiria el sitio en un proxy de
+             imagenes gratuito para cualquiera. */
+          <img
+              src={item.imageUrl}
               alt={`Imagen de la noticia: ${item.title}`}
-              fill // Usar fill para que la imagen cubra el div contenedor
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" // Tamaños para optimización
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              priority
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               onError={(e) => { 
                  // Ocultar la imagen si falla la carga
                  (e.target as HTMLImageElement).style.display = 'none'; 
-                 // Opcional: Mostrar un placeholder dentro del div padre
-                 const parentDiv = (e.target as HTMLImageElement).parentElement;
-                 if (parentDiv) {
-                   const placeholder = parentDiv.querySelector('.image-placeholder');
-                   if (placeholder) (placeholder as HTMLElement).style.display = 'flex';
-                 }
               }}
           />
         ) : (
@@ -145,7 +142,7 @@ export function NewsCard({ item, className }: NewsCardProps) {
 
         {/* Enlace Leer Artículo (con mt-auto para empujar al fondo) */}
         <span className="mt-auto text-sm font-medium text-primary group-hover:underline">
-          Leer artículo →
+          Ver ficha →
         </span>
       </div>
     </Link>

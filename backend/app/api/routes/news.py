@@ -59,6 +59,29 @@ async def read_news(
         logger.error(f"Error fetching news items: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Internal server error fetching news")
 
+@router.get("/{news_id}", response_model=NewsItemRead)
+async def read_news_item(
+    news_id: str,
+    db: AsyncSession = Depends(deps.get_db)
+):
+    """
+    Devuelve una noticia concreta por su id.
+
+    Existe para que cada noticia tenga pagina propia indexable. Antes solo se
+    podia pedir la lista completa, asi que las ~330 noticias no tenian URL
+    individual y ninguna buscador podia verlas por separado.
+    """
+    try:
+        news_item = await crud.news_item.get(db=db, id=news_id)
+    except Exception:
+        # Un id que no es un UUID valido revienta en el driver; para el cliente
+        # es simplemente una noticia que no existe.
+        news_item = None
+    if not news_item:
+        raise HTTPException(status_code=404, detail="Noticia no encontrada")
+    return news_item
+
+
 @router.post("/", response_model=NewsItemRead, status_code=201)
 async def create_news_item_route(
     *,

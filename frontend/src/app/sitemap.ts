@@ -3,7 +3,7 @@
 // Next lo sirve automáticamente en https://ivanintech.com/sitemap.xml
 import type { MetadataRoute } from "next";
 import { API_V1_URL } from "@/lib/api-client";
-import type { BlogPost } from "@/types";
+import type { BlogPost, NewsItem } from "@/types";
 
 const BASE_URL = "https://ivanintech.com";
 
@@ -31,6 +31,27 @@ async function getBlogPosts(): Promise<BlogPost[]> {
   }
 }
 
+// Las noticias tienen ficha propia (/noticias/<id>). Sin esto el sitemap solo
+// listaba 72 URLs y las ~330 noticias quedaban invisibles para los buscadores.
+async function getNewsItems(): Promise<NewsItem[]> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 70000);
+  try {
+    const res = await fetch(`${API_V1_URL}/news/?limit=1000`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    // /news/ devuelve un array plano, no { items }
+    return Array.isArray(data) ? data : (data.items ?? []);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
@@ -50,5 +71,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...postRoutes];
+  const noticias = await getNewsItems();
+  const newsRoutes: MetadataRoute.Sitemap = noticias.map((n) => ({
+    url: `${BASE_URL}/noticias/${n.id}`,
+    lastModified: n.publishedAt ? new Date(n.publishedAt) : undefined,
+    // Una noticia no cambia: no merece que el buscador vuelva a por ella.
+    changeFrequency: "yearly" as const,
+    priority: 0.4,
+  }));
+
+  return [...staticRoutes, ...postRoutes, ...newsRoutes];
 }
