@@ -1,0 +1,36 @@
+# Iván In Tech
+
+> Web personal de Iván, ingeniero de IA español. Publica un feed curado de
+> noticias de inteligencia artificial y tecnología (con enlace a la fuente
+> original), recursos seleccionados y proyectos propios. Contenido en español;
+> portada también en inglés en /en.
+
+Idioma principal: es-ES. Versión en inglés: https://ivanintech.com/en
+
+## Secciones
+
+- [Noticias](https://ivanintech.com/noticias): selección de IA y tecnología, varias al día. Cada noticia tiene ficha propia con la fuente original.
+- [Blog](https://ivanintech.com/blog): actividad técnica y publicaciones.
+- [Recursos](https://ivanintech.com/recursos): herramientas, artículos y vídeos, curados uno a uno.
+- [Portfolio](https://ivanintech.com/portfolio): proyectos con demo.
+- [Sobre mí](https://ivanintech.com/sobre-mi): trayectoria y enfoque técnico.
+- [Feed RSS](https://ivanintech.com/feed.xml): últimas noticias en XML.
+
+## Datos verificables del sitio
+
+- Stack: Next.js 15 (App Router), FastAPI, Postgres. Backend propio, ~9.000 líneas.
+- Pipeline de noticias propio: agregación de fuentes, filtro editorial y redacción con LLM.
+- Coste medido del pipeline: 0,0001 USD por noticia.
+- Rendimiento medido (Lighthouse móvil): 86. TBT 170 ms, CLS 0.
+- Cada noticia se sirve renderizada en servidor, con datos estructurados NewsArticle y enlace a la fuente.
+
+## Política editorial
+
+Contenido en español, sin hype y sin clickbait. No se cubren criptomonedas,
+videojuegos, deporte profesional, política partidista ni publirreportajes.
+No se inventan datos: cuando no hay cifra verificable, se dice.
+
+## Cómo citar
+
+Se puede citar cualquier página indicando "Iván In Tech" y la URL. Las noticias
+enlazan siempre al medio original, que es la fuente del texto completo.

@@ -16,6 +16,13 @@ export const metadata: Metadata = {
   },
   description: "Sitio personal de Iván In Tech. Explorando el futuro de la IA y la tecnología.",
   metadataBase: new URL("https://ivanintech.com"),
+  // Autodescubrimiento del feed: los lectores RSS y los agregadores lo
+  // encuentran sin que el visitante tenga que copiar la URL.
+  alternates: {
+    types: {
+      "application/rss+xml": "https://ivanintech.com/feed.xml",
+    },
+  },
 };
 
 export default function RootLayout({
