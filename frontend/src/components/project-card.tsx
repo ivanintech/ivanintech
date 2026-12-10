@@ -4,6 +4,7 @@ import { FaGithub, FaExternalLinkAlt, FaThumbtack, FaCode } from "react-icons/fa
 import type { Project } from "@/types";
 import { localizeAsset, posterFor } from "@/lib/assets";
 import { Badge } from "@/components/ui/badge";
+import { LazyVideo } from "@/components/lazy-video";
 import {
   Card,
   CardContent,
@@ -105,14 +106,10 @@ export function ProjectCard({
                 unoptimized // Useful for external GIFs
               />
             ) : (
-              <video
+              <LazyVideo
                 src={videoSrc}
                 poster={posterFor(videoSrc)}
                 title={`Animación de ${title}`}
-                autoPlay
-                loop
-                muted
-                playsInline
                 className="object-cover w-full h-full transition-transform duration-500 ease-in-out group-hover:scale-110"
               />
             )

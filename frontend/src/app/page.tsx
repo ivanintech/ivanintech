@@ -1,4 +1,7 @@
-export const dynamic = 'force-dynamic';
+// La home se revalida cada hora en vez de renderizarse en cada visita.
+// Con `force-dynamic` cada visita esperaba al backend y no había caché en
+// ninguna capa (cache-control: no-store), que es la causa del LCP de 3 s.
+export const revalidate = 3600;
 
 import { Suspense } from 'react';
 import Link from 'next/link';
