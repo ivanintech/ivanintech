@@ -15,6 +15,7 @@ from app.crud.crud_news import news_item as news
 from app.db.models.user import User
 from app.schemas.news import NewsItemCreate
 from app.services.gemini_service import generate_resource_details
+from app.services.content_policy import tema_vetado
 from app.utils import is_valid_url, parse_datetime_flexible
 
 logging.basicConfig(level=logging.INFO)
@@ -132,6 +133,13 @@ async def _process_and_store_article(
     # New Filter: Skip if there's no image URL from the source
     if not image_url_raw:
         logger.info(f"Skipping article '{title}' with no initial image URL.")
+        return
+
+    # Filtro editorial ANTES de llamar al modelo: corta los temas vetados y
+    # ahorra la llamada en lo que se va a descartar.
+    tema = tema_vetado(title)
+    if tema:
+        logger.info(f"Skipping '{title}': tema vetado ({tema}).")
         return
 
     try:

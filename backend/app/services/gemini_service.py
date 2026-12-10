@@ -200,14 +200,19 @@ async def generate_resource_details(
         text_for_prompt[:18000], # Limit just in case
         "\n---",
         "Considering all the information, generate the following:",
-        f"1. `title`: Use or improve this title: '{title_for_prompt}'. It should be concise and engaging (max 15 words).",
-        "2. `ai_generated_description`: A brief description (2-4 sentences in English).",
-        "3. `personal_note`: A 'personal note' (1-2 sentences, in a friendly tone and in English).",
+        # El sitio es es-ES y su promesa editorial es contenido propio en
+        # espanol. Antes este prompt pedia la descripcion "in English" y dejaba
+        # el titular en su idioma original: 215 de 336 noticias acabaron en
+        # ingles en un sitio declarado en espanol. El titular se traduce.
+        f"1. `title`: Titulo en ESPANOL, maximo 15 palabras. Si el original esta en otro idioma, TRADUCELO conservando nombres propios y siglas. Sin clickbait ni mayusculas gritonas.",
+        "2. `ai_generated_description`: Descripcion de 2-4 frases en ESPANOL: que es y que aporta tecnicamente.",
+        "3. `personal_note`: Nota personal de 1-2 frases en ESPANOL, tono cercano y tecnico.",
         "4. `resource_type`: A resource type (e.g., Video, Article, GitHub, Documentation, Tool, Course, Podcast, News).",
         "5. `tags`: A list of 2-5 relevant tags (lowercase strings, e.g., [\"python\", \"ai\"]).",
         f"6. `thumbnail_url_suggestion`: The preview image URL is **{thumbnail_url_for_prompt or 'not found'}**. Return this same URL in the JSON. If it's 'not found', return null.",
         "7. `is_related_to_tech`: A boolean (`true` or `false`). It must be `true` if the content is about software development, AI, or technology. `false` otherwise.",
         "8. `relevance_rating`: A float from 0.0 to 5.0 indicating how relevant the news is for a tech audience interested in AI and software. 5.0 is extremely relevant.",
+        "9. `is_allowed_topic`: boolean. `false` si el contenido trata de criptomonedas o trading, videojuegos, deporte profesional, politica partidista, o si es un publirreportaje/comunicado de prensa pagado. `true` en cualquier otro caso.",
         "Return ONLY a valid JSON object with these keys."
     ])
 
@@ -226,6 +231,12 @@ async def generate_resource_details(
         is_related = details.get("is_related_to_tech", False)
         if not is_related:
             raise ValueError("The resource content does not seem to be related to AI or technology.")
+
+        # Segundo cerrojo de la politica editorial: el modelo entiende matices
+        # que una lista de palabras clave no (una noticia de coches puede
+        # colarse por "mining" o "token").
+        if details.get("is_allowed_topic") is False:
+            raise ValueError("Tema vetado por la politica editorial del sitio.")
         
         final_title = details.get("title")
         final_thumbnail = details.get("thumbnail_url_suggestion")
@@ -236,7 +247,13 @@ async def generate_resource_details(
             "personal_note": details.get("personal_note"),
             "resource_type": details.get("resource_type"),
             "tags": details.get("tags"),
-            "thumbnail_url_suggestion": final_thumbnail
+            "thumbnail_url_suggestion": final_thumbnail,
+            # Estos tres los consumen los filtros de calidad de quien llama.
+            # Sin devolverlos, is_related_to_tech llegaba siempre False y el
+            # pipeline de noticias descartaba TODAS las noticias en silencio.
+            "is_related_to_tech": bool(is_related),
+            "relevance_rating": float(details.get("relevance_rating") or 0.0),
+            "is_allowed_topic": details.get("is_allowed_topic") is not False,
         }
         
         logger.info(f"Final details generated for {url}: {final_details}")
