@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 
 # Propiedades compartidas
@@ -12,7 +12,9 @@ class UserBase(BaseModel):
 # Propiedades para recibir en creación
 class UserCreate(UserBase):
     email: EmailStr
-    password: str
+    # Antes era `str` libre: el registro público aceptaba contraseñas de un
+    # carácter, y el reset también. 8 es el mínimo razonable.
+    password: str = Field(min_length=8, max_length=128)
 
 # Propiedades para recibir en actualización
 class UserUpdate(UserBase):

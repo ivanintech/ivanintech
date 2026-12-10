@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from app import crud, schemas
 from app.api import deps
 from app.core import security
 from app.core.config import settings
+from app.core.ratelimit import limiter
 from app.core.security import get_password_hash
 from app.db import models
 from app.utils import (
@@ -22,7 +23,9 @@ router = APIRouter()
 
 
 @router.post("/login/access-token", response_model=schemas.Token)
+@limiter.limit("5/minute")
 async def login_access_token(
+    request: Request,  # lo exige slowapi para leer la IP del cliente
     db: AsyncSession = Depends(deps.get_db),
     form_data: OAuth2PasswordRequestForm = Depends(),
 ) -> Any:
@@ -61,10 +64,9 @@ async def recover_password(email: str, db: AsyncSession = Depends(deps.get_db)) 
     user = await crud.user.get_by_email(db, email=email)
 
     if not user:
-        raise HTTPException(
-            status_code=404,
-            detail="The user with this username does not exist in the system.",
-        )
+        # Misma respuesta que si el email existiera: antes devolvía 404 y eso
+        # permitía enumerar cuentas registradas sin tener cuenta.
+        return {"message": "Password recovery email sent"}
     password_reset_token = generate_password_reset_token(email=email)
     email_data = generate_reset_password_email(
         email_to=user.email, email=email, token=password_reset_token
@@ -74,7 +76,7 @@ async def recover_password(email: str, db: AsyncSession = Depends(deps.get_db)) 
         subject=email_data.subject,
         html_content=email_data.html_content,
     )
-    return {"msg": "Password recovery email sent"}
+    return {"message": "Password recovery email sent"}
 
 
 @router.post("/reset-password/", response_model=schemas.msg.Message)
@@ -100,4 +102,4 @@ async def reset_password(
     
     await crud.user.update(db, db_obj=user, obj_in={"password": new_password})
     
-    return {"msg": "Password updated successfully"} 
+    return {"message": "Password updated successfully"} 

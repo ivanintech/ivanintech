@@ -1,6 +1,7 @@
 from typing import Any, List
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError # To catch unique constraint violations
 
@@ -76,7 +77,12 @@ async def create_user_open(
             status_code=400,
             detail="The user with this username already exists in the system.",
         )
-    user_in = schemas.UserCreate(password=password, email=email, full_name=full_name)
+    # El schema valida la contraseña (mínimo 8). Si no se construye aquí, la
+    # ValidationError de pydantic sale como 500 en vez de un 422 explicable.
+    try:
+        user_in = schemas.UserCreate(password=password, email=email, full_name=full_name)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors())
     user = await crud.user.create(db, obj_in=user_in)
     return user
 

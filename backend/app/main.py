@@ -10,6 +10,7 @@ sys.path.append(str(root_dir))
 
 import sentry_sdk
 from fastapi import FastAPI, Depends, APIRouter
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.routing import Mount
 from starlette.middleware.cors import CORSMiddleware
@@ -27,6 +28,8 @@ from app.db.session import AsyncSessionLocal
 from app.db import seed_db, base  # noqa: F401
 # Radar de outliers de YouTube sustituye al agregador RSS/GNews (Gemini suspendida).
 from app.services.radar_news_service import fetch_and_store_news
+from app.core.ratelimit import limiter
+from slowapi.errors import RateLimitExceeded
 from app.services.blog_automation_service import (
     run_blog_draft_generation as blog_draft_generation_job,
 )
@@ -179,6 +182,19 @@ app = FastAPI(
     generate_unique_id_function=custom_generate_unique_id,
     lifespan=lifespan
 )
+
+# Rate limiting: el login no tenía ningún freno (fuerza bruta ilimitada).
+# Se registra el limitador en el estado de la app y un handler propio que
+# devuelve 429 en JSON en vez de dejar subir la excepción sin manejar.
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def _limite_excedido(request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Demasiadas peticiones. Espera un minuto e inténtalo de nuevo."},
+    )
 
 
 # --- Middlewares ---
