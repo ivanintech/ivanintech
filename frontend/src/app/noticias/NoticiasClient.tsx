@@ -212,7 +212,23 @@ export default function NoticiasClient({ initialNews }: Props) {
           ))}
         </div>
 
-        {isLoading && <div className="text-center py-16">Cargando noticias...</div>}
+        {isLoading && (
+          // Esqueletos en vez de un texto suelto: mantiene la retícula y evita
+          // el salto de layout cuando llegan las noticias.
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true" aria-label="Cargando noticias">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
+                <div className="aspect-video w-full animate-pulse bg-muted" />
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+                  <div className="h-4 w-full animate-pulse rounded bg-muted" />
+                  <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+                  <div className="mt-auto h-3 w-24 animate-pulse rounded bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {error && <div className="text-center py-16 text-destructive">{error}</div>}
 
         {!isLoading && !error && (

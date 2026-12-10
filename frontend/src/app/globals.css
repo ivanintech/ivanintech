@@ -120,7 +120,27 @@ body {
   .animation-delay-400 {
     animation-delay: 0.4s;
   }
-  /* Podríamos añadir más animaciones/delays aquí */
+
+  /* Transicion al cambiar de ruta (app/template.tsx). Corta a proposito: por
+     encima de 400 ms la web se siente lenta en cada clic. */
+  @keyframes paginaEntra {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .animate-pagina {
+    animation: paginaEntra 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Sin esto, quien pida menos movimiento se queda con el contenido invisible:
+     .animate-fade-in-up arranca en opacity 0 y solo se ve si la animacion corre. */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-in-up,
+    .animate-pagina {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
 }
 
 @layer base {

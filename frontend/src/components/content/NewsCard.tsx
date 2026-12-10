@@ -49,7 +49,10 @@ export function NewsCard({ item, className }: NewsCardProps) {
   const sizeClasses = getCardSizeClasses(item.relevance_rating);
   // Unimos las clases de tamaño con cualquier otra clase que se pase
   const finalClassName = cn(
-    "block border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 bg-card dark:bg-card group flex flex-col hover:scale-[1.02]",
+    // hover: elevacion sutil + borde que se insinua. motion-reduce anula el
+    // scale para quien pide menos movimiento. El anillo de foco es para
+    // navegacion por teclado: sin el, no se sabe que tarjeta esta seleccionada.
+    "block border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 bg-card dark:bg-card group flex flex-col hover:scale-[1.02] hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100",
     sizeClasses, // Aplicamos las clases de tamaño dinámicas
     className
   );
