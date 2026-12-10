@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from '@/components/layout/navbar';
 import Footer from '@/components/layout/footer';
+import MobileTabBar from '@/components/layout/mobile-tab-bar';
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/context/AuthContext";
 
@@ -35,6 +36,15 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-grow">{children}</main>
           <Footer />
+          {/*
+            Navegación móvil: barra inferior fija (< md). El wrapper `md:hidden`
+            evita montarla en escritorio. El espaciador transparente reserva su
+            altura (h-16 = 64px) para que nunca tape el final del footer.
+          */}
+          <div className="md:hidden">
+            <div className="h-16" aria-hidden="true" />
+            <MobileTabBar />
+          </div>
           </AuthProvider>
         </ThemeProvider>
       </body>
