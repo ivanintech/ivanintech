@@ -34,6 +34,9 @@ export const metadata: Metadata = {
       en: 'https://ivanintech.com/en',
       'x-default': 'https://ivanintech.com',
     },
+    types: {
+      'application/rss+xml': 'https://ivanintech.com/feed.xml',
+    },
   },
   openGraph: {
     title: 'Iván In Tech | AI Engineer',

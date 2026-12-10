@@ -30,6 +30,12 @@ export const metadata: Metadata = {
       en: 'https://ivanintech.com/en',
       'x-default': 'https://ivanintech.com',
     },
+    // Se repite aqui a proposito: el `alternates` de una pagina sustituye al
+    // del layout, no se fusiona. Sin esto la home se queda sin el link de
+    // autodescubrimiento del feed.
+    types: {
+      'application/rss+xml': 'https://ivanintech.com/feed.xml',
+    },
   },
 };
 
