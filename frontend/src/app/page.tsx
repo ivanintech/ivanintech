@@ -13,6 +13,7 @@ import { BlogPostPreview } from '@/components/blog-post-preview';
 import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
 import { BlogPostPreviewSkeleton } from '@/components/blog-post-preview-skeleton';
 import Hero3DLoader from '@/components/home/hero-3d-loader';
+import HeroBackdrop from '@/components/home/hero-backdrop';
 import type { Project, HomePageBlogPost } from '@/types';
 import { API_V1_URL } from '@/lib/api-client';
 import { getProcessedLinkedInPosts, adaptLinkedInPostForHomePage } from '@/lib/linkedin-posts-data';
@@ -136,7 +137,11 @@ export default function HomePage() {
     <main className="flex flex-col items-center">
       {/* Hero Section: escena 3D de fondo + contenido legible encima */}
       <section className="relative isolate w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
-        {/* Canvas 3D: absoluto, detrás, sin capturar clics (pointer-events-none) */}
+        {/* Red de nodos en SVG: se pinta siempre, tambien sin WebGL y sin JS.
+            Es lo que impide que la portada quede en un degradado liso cuando
+            el navegador no da WebGL. */}
+        <HeroBackdrop />
+        {/* Canvas 3D: capa de profundidad extra, solo si hay WebGL */}
         <Hero3DLoader />
         {/*
           Overlay de legibilidad: un degradado radial centrado en el texto que
