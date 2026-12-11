@@ -19,7 +19,7 @@ I care about one thing: **AI that survives contact with reality.** Plants don't 
 
 - Building **agent systems** with LangGraph and the Model Context Protocol — the messy part, where the model has to behave the same on the 400th run.
 - Learning to run things properly on **Azure and AWS**. I'd rather say that out loud than pretend.
-- Open to **Engineering Manager / Tech Lead** roles on AI products, **remote in Europe**. EU citizen — no visa needed.
+- Open to **Engineering Manager / Tech Lead** roles on AI products, **remote in Europe**. EU citizen, no visa needed.
 
 ### Things I've built
 
@@ -31,17 +31,18 @@ I care about one thing: **AI that survives contact with reality.** Plants don't 
 | **[AppScanHealth](https://github.com/ivanintech/AppScanHealth)** | Scan a supplement barcode, get evidence-based allergen and nutrition information. React, TypeScript, Supabase. |
 | **[ivanintech](https://ivanintech.com)** | My corner of the internet. Next.js, no CMS, deployed by me. |
 
-### Off the keyboard
+### Off the clock
 
-- **Motorcycles and mountain roads.** The long way round is usually the right one.
-- **Sci-fi**, and anything about **NASA** or **Chinese robotics**.
-- Slightly obsessive about **longevity and biohacking** — I track my own biomarkers like a very small lab.
-- Played **flute and piano** for years, and spent four summers at Arenal Sound. Still the best training I've had for talking to a room.
+I'm the type who gets enthusiastic about something and then reads everything about it.
+
+**Motorcycles and mountain roads.** I plan a route the way I plan a release — too much detail — and then enjoy it anyway. The long way round is usually the right one.
+
+**Building with agents for fun**, not only for work. The small experiments that don't need a business case.
+
+**3D vision and human-machine interfaces.** I'm fascinated by how we will end up blending with the technology. The sci-fi I read as a kid keeps turning into the roadmap.
+
+Also: **sci-fi, NASA and Chinese robotics** in roughly that order, a slightly obsessive streak about **longevity** (I track my own biomarkers like a very small lab), and **flute and piano** for years plus four summers at Arenal Sound — still the best training I've had for talking to a room.
 
 <p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=ivanintech&show_icons=true&theme=midnight-purple&hide_border=true&hide_title=true&count_private=true" alt="Iván's GitHub stats: commits, stars and pull requests" height="150">
-</p>
-
-<p align="center">
-  <sub>Want the short version? <a href="https://www.linkedin.com/in/ivanintech">LinkedIn</a>.</sub>
+  <sub>San Sebastián, Spain · open to remote roles in Europe · <a href="https://www.linkedin.com/in/ivanintech">say hello</a></sub>
 </p>
