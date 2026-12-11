@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-label="Ivan Castro Martinez, AI engineer and technical lead. I build LLM and agent systems that run in production.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="55%" stop-color="#191333"/>
+      <stop offset="100%" stop-color="#6E56CF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6E56CF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#6E56CF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="230" fill="url(#bg)"/>
+  <circle cx="1010" cy="40" r="150" fill="#6E56CF" opacity="0.16"/>
+  <circle cx="1120" cy="200" r="110" fill="#8B7BE8" opacity="0.12"/>
+  <circle cx="880" cy="150" r="60" fill="#6E56CF" opacity="0.10"/>
+  <rect x="60" y="46" width="72" height="4" fill="#A796F0"/>
+  <text x="60" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42" font-weight="700" fill="#FFFFFF">Iván Castro Martínez</text>
+  <text x="60" y="140" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#C9C2F5">AI engineer · Technical lead · LLM and agent systems</text>
+  <text x="60" y="172" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#9A93C4">I build AI that ships to real plants, not demos.</text>
+  <text x="60" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#7A73A8">San Sebastián, Spain · remote in Europe</text>
+  <rect x="0" y="226" width="1200" height="4" fill="url(#glow)"/>
+</svg>
