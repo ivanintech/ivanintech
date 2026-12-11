@@ -41,7 +41,13 @@ I'm the type who gets enthusiastic about something and then reads everything abo
 
 **3D vision and human-machine interfaces.** I'm fascinated by how we will end up blending with the technology. The sci-fi I read as a kid keeps turning into the roadmap.
 
-Also: **sci-fi, NASA and Chinese robotics** in roughly that order, a slightly obsessive streak about **longevity** (I track my own biomarkers like a very small lab), and **flute and piano** for years plus four summers at Arenal Sound — still the best training I've had for talking to a room.
+**Electronic music and festival crowds.** Four summers at Arenal Sound taught me more about reading a room than any course did. That atmosphere is still my reset button.
+
+**Neuroscience and behavioural psychology.** How people actually decide, rather than how a model says they should — the same question as prompt design, approached from the other side.
+
+Also: **sci-fi, NASA and Chinese robotics** in roughly that order, and a slightly obsessive streak about **longevity** — I track my own biomarkers like a very small lab.
+
+I'm also learning piano. Slowly. Ask me again in a year.
 
 <p align="center">
   <sub>San Sebastián, Spain · open to remote roles in Europe · <a href="https://www.linkedin.com/in/ivanintech">say hello</a></sub>
