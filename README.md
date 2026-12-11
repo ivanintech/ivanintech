@@ -4,7 +4,7 @@
 
 ### Hi, I'm Iván 👋
 
-I was the first engineer at **IMMERSIA**, where I built **TOKII** — an industrial 3D/AR digital twin — from an empty repo to a product running in **10+ enterprise plants** across Spain, Portugal and Germany. Then I built the team around it: up to 5 engineers, roadmap, customer feedback loop. I still design systems and review code myself.
+I was the first engineer at **IMMERSIA**, where I built **TOKII** — an industrial 3D/AR digital twin — from an empty repo to a product running in **13+ enterprise clients** across Spain, Portugal and Germany: ACCIONA, Sidenor, Vicinay Marine, Cascajares, BMW. I coordinated the team of 5 engineers as the company grew to 14, owning the roadmap and the customer feedback loop. I still design systems and review code myself.
 
 I care about one thing: **AI that survives contact with reality.** Plants don't care about your benchmark.
 
@@ -50,5 +50,5 @@ Also: **sci-fi, NASA and Chinese robotics** in roughly that order, and a slightl
 I'm also learning piano. Slowly. Ask me again in a year.
 
 <p align="center">
-  <sub>San Sebastián, Spain · open to remote roles in Europe · <a href="https://www.linkedin.com/in/ivanintech">say hello</a></sub>
+  <sub>San Sebastián, Spain · open to Engineering Manager / Tech Lead and senior AI Engineer roles · remote in Europe · <a href="https://www.linkedin.com/in/ivanintech">say hello</a></sub>
 </p>
