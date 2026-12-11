@@ -19,7 +19,7 @@ I care about one thing: **AI that survives contact with reality.** Plants don't 
 
 - Building **agent systems** with LangGraph and the Model Context Protocol — the messy part, where the model has to behave the same on the 400th run.
 - Learning to run things properly on **Azure and AWS**. I'd rather say that out loud than pretend.
-- Open to **Engineering Manager / Tech Lead** roles on AI products, **remote in Europe**. EU citizen, no visa needed.
+- Open to **Engineering Manager / Tech Lead** roles on AI products — and to senior **AI Engineer** roles where I can stay hands-on. **Remote in Europe**. EU citizen, no visa needed.
 
 ### Things I've built
 
