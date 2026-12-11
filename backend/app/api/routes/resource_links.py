@@ -1,17 +1,20 @@
-from fastapi import APIRouter, HTTPException, Depends, status, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List, Optional
 import logging
 from datetime import datetime, timedelta, timezone
 
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app import crud
 from app.api import deps  # Standardized dependency import
-from app.schemas.resource_link import ResourceLinkRead, ResourceLinkCreate, ResourceLinkUpdate, ResourceLinkVoteResponse
-from app.db.models.user import User # For current_user type
-from app.services import gemini_service
-from app.db.models.resource_link import ResourceLink
 from app.db.models.resource_vote import VoteType
-import google.generativeai as genai
+from app.db.models.user import User  # For current_user type
+from app.schemas.resource_link import (
+    ResourceLinkCreate,
+    ResourceLinkRead,
+    ResourceLinkUpdate,
+    ResourceLinkVoteResponse,
+)
+from app.services import gemini_service
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -77,7 +80,7 @@ async def create_resource_link_route(
     # Convert tags to string if it's a list
     if isinstance(db_obj_data.get("tags"), list):
         db_obj_data["tags"] = ", ".join(db_obj_data["tags"])
-    
+
     # Validate and assign thumbnail_url
     thumbnail_url_suggestion = db_obj_data.get("thumbnail_url_suggestion")
     if thumbnail_url_suggestion:
@@ -88,7 +91,7 @@ async def create_resource_link_route(
         except Exception:
             logger.warning(f"AI suggested thumbnail URL is not valid: {thumbnail_url_suggestion}.")
             db_obj_data["thumbnail_url"] = None
-    
+
     # Create the final schema instance for the DB
     db_obj_in = ResourceLinkCreate(**db_obj_data)
 
@@ -96,8 +99,8 @@ async def create_resource_link_route(
 
     try:
         resource_link = await crud.resource_link.create_with_author(
-            db=db, 
-            obj_in=db_obj_in, 
+            db=db,
+            obj_in=db_obj_in,
             author_id=current_user.id
         )
         return resource_link
@@ -106,13 +109,13 @@ async def create_resource_link_route(
         # We might want to return a more specific error if the insertion fails due to incorrect data from Gemini
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Internal server error creating resource link: {str(e)}")
 
-@router.get("/", response_model=List[ResourceLinkRead])
+@router.get("/", response_model=list[ResourceLinkRead])
 async def read_resource_links_route(
     db: AsyncSession = Depends(deps.get_db),
     skip: int = 0,
     limit: int = 500,
-    resource_type: Optional[str] = Query(None, description="Filter by resource type (e.g., Video, GitHub, Article)"),
-    tags: Optional[str] = Query(None, description="Comma-separated tags to filter by (e.g., python,fastapi)")
+    resource_type: str | None = Query(None, description="Filter by resource type (e.g., Video, GitHub, Article)"),
+    tags: str | None = Query(None, description="Comma-separated tags to filter by (e.g., python,fastapi)")
 ):
     """Retrieve a list of resource links."""
     logger.info(f"[API ResourceLink] Reading resource links: skip={skip}, limit={limit}, type={resource_type}, tags={tags}")
@@ -130,12 +133,12 @@ async def read_resource_link_route(resource_id: str, db: AsyncSession = Depends(
     if db_resource_link is None:
         logger.warning(f"[API ResourceLink] Resource link with ID '{resource_id}' not found.")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource link not found")
-    
+
     return ResourceLinkRead.model_validate(db_resource_link)
 
 @router.put("/{resource_id}", response_model=ResourceLinkRead)
 async def update_resource_link_route(
-    *, 
+    *,
     db: AsyncSession = Depends(deps.get_db),
     resource_id: str,
     resource_link_in: ResourceLinkUpdate,
@@ -146,7 +149,7 @@ async def update_resource_link_route(
     db_resource_link = await crud.resource_link.get(db=db, id=resource_id)
     if not db_resource_link:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource link not found")
-    
+
     updated_resource_link = await crud.resource_link.update(
         db=db, db_obj=db_resource_link, obj_in=resource_link_in
     )
@@ -154,7 +157,7 @@ async def update_resource_link_route(
 
 @router.delete("/{resource_id}", response_model=ResourceLinkRead)
 async def delete_resource_link_route(
-    *, 
+    *,
     db: AsyncSession = Depends(deps.get_db),
     resource_id: str,
     current_user: User = Depends(deps.get_current_active_superuser)
@@ -164,7 +167,7 @@ async def delete_resource_link_route(
     db_resource_link = await crud.resource_link.get(db=db, id=resource_id)
     if not db_resource_link:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource link not found")
-    
+
     # The CRUDBase remove method returns the deleted object.
     deleted_resource_link = await crud.resource_link.remove(db=db, id=resource_id)
     return deleted_resource_link
@@ -180,7 +183,7 @@ async def pin_resource_link_route(
     db_resource_link = await crud.resource_link.get(db=db, id=resource_id)
     if not db_resource_link:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource link not found")
-    
+
     pinned_link = await crud.resource_link.pin(db=db, db_obj=db_resource_link)
     logger.info(f"[API ResourceLink] Resource link {resource_id} has been pinned.")
 
@@ -200,7 +203,7 @@ async def unpin_resource_link_route(
 
     unpinned_link = await crud.resource_link.unpin(db=db, db_obj=db_resource_link)
     logger.info(f"[API ResourceLink] Resource link {resource_id} has been unpinned.")
-    
+
     return unpinned_link
 
 @router.post(
@@ -251,7 +254,7 @@ async def dislike_resource_link_route(
     resource = await crud.resource_link.get(db, id=resource_id)
     if not resource:
         raise HTTPException(status_code=404, detail="Resource not found")
-    
+
     try:
         updated_counts = await crud.resource_vote.vote_on_resource(
             db, resource=resource, user=current_user, vote_type=VoteType.DISLIKE
