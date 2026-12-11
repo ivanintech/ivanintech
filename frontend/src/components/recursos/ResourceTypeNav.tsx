@@ -3,7 +3,7 @@
 import React from 'react';
 import {
   GraduationCap, Wrench, Github, BookOpen, Video, Youtube,
-  FileText, Globe, LayoutGrid, FileCode2,
+  FileText, Globe, LayoutGrid, FileCode2, Hammer,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -24,11 +24,12 @@ const ICONOS: Record<string, React.ElementType> = {
   'Artículos': FileText,
   Web: Globe,
   Documentación: BookOpen,
+  'Mundo real': Hammer,
 };
 
 /** Orden de la barra: de lo que más se busca a lo más residual. */
 const ORDEN = [
-  'Cursos', 'Herramientas', 'GitHub', 'Libros', 'Vídeos',
+  'Cursos', 'Herramientas', 'Mundo real', 'GitHub', 'Libros', 'Vídeos',
   'Canales', 'Papers', 'Artículos', 'Documentación', 'Web',
 ];
 

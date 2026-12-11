@@ -110,7 +110,7 @@ async def create_resource_link_route(
 async def read_resource_links_route(
     db: AsyncSession = Depends(deps.get_db),
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 500,
     resource_type: Optional[str] = Query(None, description="Filter by resource type (e.g., Video, GitHub, Article)"),
     tags: Optional[str] = Query(None, description="Comma-separated tags to filter by (e.g., python,fastapi)")
 ):
