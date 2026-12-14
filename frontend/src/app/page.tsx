@@ -154,7 +154,7 @@ const facts = [
 
 export default function HomePage() {
   return (
-    <main className="flex flex-col items-center">
+    <div className="flex flex-col items-center">
       {/* Hero Section: red de nodos en SVG, sin WebGL ni animacion */}
       <section className="relative isolate w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
         {/* Red de nodos en SVG: se pinta siempre, tambien sin JS.
@@ -309,7 +309,7 @@ export default function HomePage() {
           </Link>
         </div>
       </AnimatedSection>
-    </main>
+    </div>
   );
 }
 

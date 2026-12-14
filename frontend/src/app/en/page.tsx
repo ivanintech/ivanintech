@@ -138,7 +138,7 @@ const facts = [
 
 export default function HomePageEn() {
   return (
-    <main className="flex flex-col items-center">
+    <div className="flex flex-col items-center">
       {/* Mantiene el atributo lang coherente con el contenido. */}
       <script
         dangerouslySetInnerHTML={{ __html: "document.documentElement.lang='en'" }}
@@ -308,6 +308,6 @@ export default function HomePageEn() {
           </Link>
         </div>
       </AnimatedSection>
-    </main>
+    </div>
   );
 }
