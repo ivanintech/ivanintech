@@ -26,6 +26,11 @@ const LOCAL_ASSETS: Record<string, string> = {
     "/img/covid-survival-trailer.mp4",
   "https://raw.githubusercontent.com/ivanintech/game-shooter-tanks-turn/master/Media/TrailerGIFSuicideTanks.gif":
     "/img/tanks-trailer.mp4",
+  // La API devuelve esta variante /blob/ (no /raw/), que ademas responde 404
+  // como fuente de media. Por eso la tarjeta de Tanks salia sin video: la URL
+  // del mapa no era la que llegaba.
+  "https://github.com/ivanintech/game-shooter-tanks-turn/blob/master/Media/TrailerGIFSuicideTanks.gif":
+    "/img/tanks-trailer.mp4",
   "https://github.com/ivanintech/pizza-evaluator-app/raw/main/screenshots/pizzaEvaluator.gif":
     "/img/pizza-evaluator-demo.mp4",
   "https://raw.githubusercontent.com/ivancastroprojects/nocode-autoML/desarrollo/web/screenshot.png":

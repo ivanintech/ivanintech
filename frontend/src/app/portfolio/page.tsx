@@ -4,8 +4,43 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Project } from '@/types';
 import { ProjectCard } from '@/components/project-card';
 import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
+import { SeccionImmersia } from '@/components/seccion-immersia';
 import { API_V1_URL } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
+
+// Repos de ejercicios de lenguajes (C, C++, Java, Python, Unix). No son
+// proyectos: son carpetas de apuntes y no aportan nada a quien mira el
+// portfolio. La lista es explicita y no por patron, para que un proyecto nuevo
+// con nombre parecido no desaparezca sin querer. El borrado real en la base de
+// datos queda pendiente; esto solo los saca de la vista.
+const PROYECTOS_OCULTOS = new Set([
+  'C_Proyects',
+  'Cplusplus_Proyects',
+  'Java_Proyects',
+  'Python_Projects',
+  'Unix_Proyects',
+]);
+
+// Orden por interes real para quien contrata, no por fecha. Primero lo que
+// demuestra ingenieria (producto en produccion, plataforma AutoML, ML con
+// metricas), y al final lo que esta a medias. Se define aqui porque el modelo
+// todavia no tiene un campo de orden y el flag is_featured no distingue entre
+// "destacado" y "destacado porque tiene video".
+const PRIORIDAD: Record<string, number> = {
+  ivanintech: 1,
+  'nocode-automl': 2,
+  'semantic-book-recommender': 3,
+  'stroke-predictor': 4,
+  'game-shooter-tanks-turn': 5,
+  'game-covid-survival': 6,
+  'pizza-evaluator-app': 7,
+  'my-kcal-app': 8,
+};
+
+function prioridadProyecto(titulo: string): number {
+  const clave = titulo.toLowerCase().replace(/\s*\(.*?\)\s*/g, '').replace(/\s+/g, '-').trim();
+  return PRIORIDAD[clave] ?? 50;
+}
 
 async function getProjectsApi(): Promise<Project[]> {
   let res: Response | undefined;
@@ -91,18 +126,30 @@ function PortfolioGrid({ isSuperuser }: { isSuperuser: boolean }) {
     return <p className="text-center text-red-500">Error: {error}</p>;
   }
 
-  const featuredProjects = allProjects.filter(p => p.videoUrl || p.is_featured);
-  const moreProjects = allProjects.filter(p => !p.videoUrl && !p.is_featured);
+  // Se quitan los repos de apuntes y se ordena por interes, no por el orden en
+  // que los devuelve la API.
+  const visibles = allProjects
+    .filter((p) => !PROYECTOS_OCULTOS.has((p.title ?? '').trim()))
+    .sort((a, b) => prioridadProyecto(a.title) - prioridadProyecto(b.title));
 
-  if (allProjects.length === 0) {
+  const featuredProjects = visibles.filter(p => p.videoUrl || p.is_featured);
+  const moreProjects = visibles.filter(p => !p.videoUrl && !p.is_featured);
+
+  if (visibles.length === 0) {
      return <p className="text-center text-muted-foreground">No hay proyectos disponibles en este momento.</p>;
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-14">
+      {/* Primero la experiencia en empresa: es lo que sostiene el seniority. */}
+      <SeccionImmersia />
+
       {featuredProjects.length > 0 && (
         <section>
-          <h2 className="text-2xl font-semibold mb-6">Proyectos Destacados</h2>
+          <h2 className="text-2xl font-semibold mb-2">Proyectos propios</h2>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Construidos fuera del trabajo, de la idea al despliegue.
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {featuredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} onToggleFeatured={handleToggleFeatured} isSuperuser={isSuperuser} />
@@ -113,7 +160,7 @@ function PortfolioGrid({ isSuperuser }: { isSuperuser: boolean }) {
 
       {moreProjects.length > 0 && (
         <section>
-          <h2 className="text-2xl font-semibold mb-6">Más proyectos</h2>
+          <h2 className="text-2xl font-semibold mb-6">Otros proyectos</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {moreProjects.map((project) => (
               <ProjectCard key={project.id} project={project} onToggleFeatured={handleToggleFeatured} isSuperuser={isSuperuser} />
@@ -150,9 +197,9 @@ export default function PortfolioPage() {
           Portafolio de Proyectos
         </h1>
         <p className="mt-3 max-w-2xl mx-auto text-lg text-gray-500 dark:text-gray-400 sm:mt-4">
-          Cinco años de AI/ML en IMMERSIA, del prototipo a producción. Aquí están los
-          proyectos de este sitio y su backend propio de ~9.000 líneas, más los
-          pipelines de IA que corren con un coste por ejecución de céntimos.
+          Cinco años de AI/ML en IMMERSIA, del prototipo a producción, y lo que he
+          construido por mi cuenta. Quince despliegues en empresa, este sitio con su
+          backend propio de ~9.000 líneas y los pipelines de IA que corren por céntimos.
         </p>
       </header>
       <PortfolioGrid isSuperuser={user?.is_superuser || false} />
