@@ -14,7 +14,6 @@ import { ProjectCard } from '@/components/project-card';
 import { BlogPostPreview } from '@/components/blog-post-preview';
 import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
 import { BlogPostPreviewSkeleton } from '@/components/blog-post-preview-skeleton';
-import Hero3DLoader from '@/components/home/hero-3d-loader';
 import HeroBackdrop from '@/components/home/hero-backdrop';
 import { LanguageSwitch } from '@/components/layout/language-switch';
 import type { Project, HomePageBlogPost } from '@/types';
@@ -147,7 +146,6 @@ export default function HomePageEn() {
 
       <section className="relative isolate w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
         <HeroBackdrop />
-        <Hero3DLoader />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_65%)]"

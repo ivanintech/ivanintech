@@ -13,7 +13,6 @@ import { ProjectCard } from '@/components/project-card';
 import { BlogPostPreview } from '@/components/blog-post-preview';
 import { ProjectCardSkeleton } from '@/components/project-card-skeleton';
 import { BlogPostPreviewSkeleton } from '@/components/blog-post-preview-skeleton';
-import Hero3DLoader from '@/components/home/hero-3d-loader';
 import HeroBackdrop from '@/components/home/hero-backdrop';
 import { LanguageSwitch } from '@/components/layout/language-switch';
 import type { Project, HomePageBlogPost } from '@/types';
@@ -156,14 +155,13 @@ const facts = [
 export default function HomePage() {
   return (
     <main className="flex flex-col items-center">
-      {/* Hero Section: escena 3D de fondo + contenido legible encima */}
+      {/* Hero Section: red de nodos en SVG, sin WebGL ni animacion */}
       <section className="relative isolate w-full flex items-center justify-center min-h-[calc(100vh-80px)] py-20 md:py-32 lg:py-40 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background dark:from-primary/10">
-        {/* Red de nodos en SVG: se pinta siempre, tambien sin WebGL y sin JS.
-            Es lo que impide que la portada quede en un degradado liso cuando
-            el navegador no da WebGL. */}
+        {/* Red de nodos en SVG: se pinta siempre, tambien sin JS.
+            Sustituye a la escena WebGL, que bajaba 348 KB de three.js y mantenia
+            un bucle de render a pantalla completa con pixelRatio 2: era lo que
+            ponia la GPU al 100% al abrir la portada. */}
         <HeroBackdrop />
-        {/* Canvas 3D: capa de profundidad extra, solo si hay WebGL */}
-        <Hero3DLoader />
         {/*
           Overlay de legibilidad: un degradado radial centrado en el texto que
           aclara (claro) u oscurece (oscuro) la zona del h1 para garantizar
