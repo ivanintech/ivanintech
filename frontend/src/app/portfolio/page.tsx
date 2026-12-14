@@ -140,23 +140,25 @@ function PortfolioGrid({ isSuperuser }: { isSuperuser: boolean }) {
   }
 
   return (
-    <div className="space-y-14">
-      {/* Primero la experiencia en empresa: es lo que sostiene el seniority. */}
-      <SeccionImmersia />
-
+    <div className="space-y-12">
+      {/* Los proyectos propios van primero: son lo que se puede tocar y probar.
+          Antes la seccion de empresa ocupaba tres pantallas y los dejaba fuera
+          de la vista. */}
       {featuredProjects.length > 0 && (
         <section>
-          <h2 className="text-2xl font-semibold mb-2">Proyectos propios</h2>
-          <p className="mb-6 text-sm text-muted-foreground">
-            Construidos fuera del trabajo, de la idea al despliegue.
+          <h2 className="text-xl font-semibold md:text-2xl">Proyectos propios</h2>
+          <p className="mt-1 mb-5 text-sm text-muted-foreground">
+            De la idea al despliegue, fuera del trabajo.
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {featuredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} onToggleFeatured={handleToggleFeatured} isSuperuser={isSuperuser} />
             ))}
           </div>
         </section>
       )}
+
+      <SeccionImmersia />
 
       {moreProjects.length > 0 && (
         <section>
@@ -192,14 +194,13 @@ export default function PortfolioPage() {
 
   return (
     <div className="container mx-auto px-4 py-16">
-      <header className="text-center mb-12">
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-5xl md:text-6xl">
-          Portafolio de Proyectos
+      <header className="mb-10">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          Proyectos
         </h1>
-        <p className="mt-3 max-w-2xl mx-auto text-lg text-gray-500 dark:text-gray-400 sm:mt-4">
-          Cinco años de AI/ML en IMMERSIA, del prototipo a producción, y lo que he
-          construido por mi cuenta. Quince despliegues en empresa, este sitio con su
-          backend propio de ~9.000 líneas y los pipelines de IA que corren por céntimos.
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+          Gemelos digitales que desplegué en empresa e IA aplicada que he construido por mi
+          cuenta. De cada uno cuento lo que hice.
         </p>
       </header>
       <PortfolioGrid isSuperuser={user?.is_superuser || false} />

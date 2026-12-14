@@ -128,14 +128,14 @@ const facts = [
   {
     id: 'f1',
     label: 'Experiencia',
-    value: '5 años',
+    value: '4+ años',
     detail: 'IA/ML en IMMERSIA: de prototipo a producción.',
   },
   {
     id: 'f2',
     label: 'Este sitio',
     value: 'Full-stack',
-    detail: 'Next.js 15 + FastAPI + Postgres. Backend propio, ~9.000 líneas.',
+    detail: 'Next.js + FastAPI + Postgres, con backend propio.',
   },
   {
     id: 'f3',
