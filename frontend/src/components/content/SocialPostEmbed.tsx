@@ -25,6 +25,16 @@ interface SocialPostEmbedProps {
  * Ahora el HTML se inyecta cuando el contenedor entra a 400px del viewport.
  * Quien no baja hasta los posts no paga ni una peticion a LinkedIn.
  *
+ * POR QUE HAY DOS MECANISMOS
+ * IntersectionObserver es el bueno, pero durante las pruebas con Chrome
+ * headless se comprobo que un observer recien creado no disparaba NUNCA, ni
+ * con scroll progresivo: la pagina se quedaba con los tres placeholders
+ * girando para siempre. Puede ser cosa del entorno sin compositor, pero un
+ * embed que no carga es peor que uno lento, asi que no se deja la correccion
+ * en manos de una sola API: hay tambien un listener de scroll y resize que
+ * comprueba el rectangulo a mano. El observer, si funciona, gana la carrera y
+ * se desconecta solo.
+ *
  * El hueco se reserva con un placeholder de la misma altura (500px, la que
  * impone `.social-embed-container iframe` en globals.css) para que al cargar
  * no salte el layout.
@@ -44,30 +54,40 @@ export function SocialPostEmbed({ embedHtml, className }: SocialPostEmbedProps) 
       return;
     }
 
-    // Si al montar ya esta dentro del margen (salto por ancla, recarga a media
-    // pagina, enlace directo a #seccion), el observer no llega a ver el cruce:
-    // hay que cargarlo a mano. Comprobado que un scrollTo de golpe al fondo
-    // dejaba los tres embeds en placeholder para siempre.
-    const caja = el.getBoundingClientRect();
-    if (caja.top < window.innerHeight + 400 && caja.bottom > -400) {
+    // 400px de margen: empieza a cargar antes de que se vea, para que al
+    // llegar ya este listo y no se note el salto. Devuelve true si ya toca.
+    const dentroDelMargen = () => {
+      const caja = el.getBoundingClientRect();
+      return caja.top < window.innerHeight + 400 && caja.bottom > -400;
+    };
+
+    // Si al montar ya esta dentro (salto por ancla, recarga a media pagina,
+    // enlace directo a #seccion), no esperamos a nada.
+    if (dentroDelMargen()) {
       setCargar(true);
       return;
     }
 
+    const alDesplazar = () => {
+      if (dentroDelMargen()) setCargar(true);
+    };
+
     const observador = new IntersectionObserver(
       (entradas) => {
-        if (entradas.some((e) => e.isIntersecting)) {
-          setCargar(true);
-          observador.disconnect();
-        }
+        if (entradas.some((e) => e.isIntersecting)) setCargar(true);
       },
-      // 400px de margen: empieza a cargar antes de que se vea, para que al
-      // llegar ya este listo y no se note el salto.
       { rootMargin: '400px 0px' }
     );
-
     observador.observe(el);
-    return () => observador.disconnect();
+
+    window.addEventListener('scroll', alDesplazar, { passive: true });
+    window.addEventListener('resize', alDesplazar, { passive: true });
+
+    return () => {
+      observador.disconnect();
+      window.removeEventListener('scroll', alDesplazar);
+      window.removeEventListener('resize', alDesplazar);
+    };
   }, [cargar]);
 
   return (
