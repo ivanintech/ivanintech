@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { SocialPostEmbed } from '@/components/content/SocialPostEmbed';
 // import type { BlogPost } from '@/lib/types'; // Comentado o eliminado
 import type { HomePageBlogPost } from '@/types';
 
@@ -54,9 +55,11 @@ export function BlogPostPreview({ post, isLinkedInEmbed, linkedInUrl, embedCode 
       className="block border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 bg-muted/50 dark:bg-muted/10 group flex flex-col hover:scale-[1.03] h-full"
     >
       {isLinkedInEmbed && embedCode ? (
-        <div 
+        /* SocialPostEmbed carga el iframe solo cuando entra en pantalla: 6 embeds
+           en el primer render eran 6 contextos de navegacion y el `load` a 4 s. */
+        <SocialPostEmbed
+          embedHtml={embedCode}
           className="aspect-video bg-muted overflow-hidden w-full linkedin-embed-container"
-          dangerouslySetInnerHTML={{ __html: embedCode }}
         />
       ) : (
         <Link {...linkProps} className="block aspect-video bg-muted flex items-center justify-center text-muted-foreground overflow-hidden">
