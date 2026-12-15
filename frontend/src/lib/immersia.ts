@@ -12,7 +12,7 @@
 // El orden es narrativo, no alfabetico: primero el origen del producto, luego
 // los tres que llevo en solitario (lo mas diferencial) y despues el resto.
 
-export type SectorImmersia = 'Industria' | 'Educación' | 'I+D' | 'Media';
+export type SectorImmersia = 'Industria' | 'AECO' | 'Educación' | 'I+D' | 'Media';
 
 export interface ProyectoImmersia {
   /** Nombre que usa la empresa en su web. */
@@ -73,26 +73,32 @@ export const PROYECTOS_IMMERSIA: ProyectoImmersia[] = [
   {
     nombre: 'Comdiflex',
     sector: 'Industria',
-    aportacion: 'Gemelo digital y KPIs de producción en planta.',
+    aportacion:
+      'Fábrica de juntas metálicas y compensadores: el operario ve el equipo y su estado sin tener que acceder a él.',
     url: `${BASE}/comdiflex`,
   },
   {
     nombre: 'FULCRUM',
-    sector: 'Industria',
-    aportacion: 'Gemelo digital de proceso industrial con seguimiento de indicadores.',
+    sector: 'AECO',
+    aportacion:
+      'La presa de Triano en 3D y en realidad aumentada, para planificar el mantenimiento sin ir a campo.',
     url: `${BASE}/fulcrum`,
   },
   {
     nombre: 'Dimeco',
     sector: 'Industria',
-    aportacion: 'Despliegue del gemelo digital como parte del equipo.',
+    aportacion:
+      'El HMI de sus líneas de piezas metálicas, con el tamaño del bucle y la velocidad de producción.',
     url: `${BASE}/dimeco`,
+    matiz: 'Parte del proyecto, no el despliegue completo.',
   },
   {
     nombre: 'Teicon',
     sector: 'Industria',
-    aportacion: 'Desarrollo propio de una pieza del producto.',
+    aportacion:
+      'Supervisión en tiempo real de la planta, con los datos de drones integrados en el gemelo.',
     url: `${BASE}/teicon`,
+    matiz: 'Proyecto propio.',
   },
   {
     nombre: 'Uni Eibar-Ermua',
