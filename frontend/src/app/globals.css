@@ -219,19 +219,19 @@ body {
 
 /* Aparicion al hacer scroll. Sustituye a framer-motion (119 KB en todas las
    rutas para animar dos propiedades).
-   La clase `anim-pendiente` la pone el navegador al montar, NUNCA el servidor:
-   el HTML se sirve visible para que sin JavaScript se vea todo el contenido. */
-.anim-pendiente {
-  opacity: 0;
-  transform: translateY(20px);
-  will-change: opacity, transform;
-}
-
+   IMPORTANTE: no existe una clase de "oculto pendiente". El estado por defecto
+   es visible y esta animacion solo se ANADE cuando el bloque va a entrar. Asi,
+   si el observer falla, el contenido se ve igual en vez de desaparecer. */
 .anim-entrando {
-  animation: aparecer-subiendo 0.6s ease-out forwards;
+  animation: aparecer-subiendo 0.6s ease-out both;
 }
 
 @keyframes aparecer-subiendo {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
   to {
     opacity: 1;
     transform: none;
@@ -239,11 +239,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-pendiente {
-    opacity: 1;
-    transform: none;
-  }
-
   .anim-entrando {
     animation: none;
   }

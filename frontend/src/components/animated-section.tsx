@@ -8,24 +8,25 @@ interface AnimatedSectionProps extends React.HTMLAttributes<HTMLDivElement> {
   delay?: number;
 }
 
+/** Pixeles de antelacion con los que se dispara la animacion. */
+const MARGEN = 300;
+
 /**
  * Aparicion al entrar en pantalla, sin framer-motion.
  *
- * Antes esto era un motion.div con initial="hidden" (opacity:0, y:20). Dos
- * problemas serios:
+ * Regla de oro: el estado por defecto es VISIBLE. Nunca se pone una clase que
+ * oculte a la espera de un evento, porque si el evento no llega el contenido
+ * desaparece. (La version anterior hacia justo eso: anadia `.anim-pendiente` con
+ * opacity 0 y esperaba a quitarla. En pruebas quedaron 3 bloques invisibles.)
  *
- *  1. El HTML que servia el servidor llevaba opacity:0 en decenas de bloques.
- *     Sin JavaScript, o si la hidratacion falla, ese contenido no se ve nunca.
- *  2. Costaba 119 KB de framer-motion en TODAS las rutas, cargados para animar
- *     dos propiedades.
+ * Aqui el navegador solo ANADE una animacion de entrada al bloque que aun no se
+ * ve, y se dispara 300 px antes de que entre, asi que el arranque desde opacity 0
+ * ocurre fuera de la pantalla y no se aprecia ningun salto. Si nada dispara, el
+ * bloque se queda como estaba: visible.
  *
- * Ahora el HTML sale visible siempre. La animacion la aplica el navegador y solo
- * a los bloques que estan por debajo del pliegue: si el bloque ya se ve al
- * cargar, no se toca y no hay parpadeo.
- *
- * Tres redes para que nada quede invisible: IntersectionObserver, un repaso del
- * rectangulo en scroll/resize, y un temporizador de 3 s. Si la animacion falla,
- * el contenido aparece igual.
+ * Sustituye a framer-motion, que costaba 119 KB en todas las rutas para animar
+ * dos propiedades y, con initial="hidden", dejaba opacity:0 en el HTML servido:
+ * sin JavaScript ese contenido no se veia nunca.
  */
 export function AnimatedSection({
   children,
@@ -39,57 +40,54 @@ export function AnimatedSection({
     const el = ref.current;
     if (!el) return;
 
-    // Quien pide menos movimiento ve todo quieto y de una pieza.
+    // Quien pide menos movimiento lo ve todo quieto.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Si ya esta a la vista al cargar, no se anima: aparece tal cual.
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+    // Si ya esta en pantalla al cargar, no se anima: aparece tal cual.
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
 
     let hecho = false;
     let io: IntersectionObserver | null = null;
 
     function limpiar() {
-      window.clearTimeout(reloj);
       window.removeEventListener('scroll', porRect);
       window.removeEventListener('resize', porRect);
       if (io) io.disconnect();
     }
 
-    function mostrar() {
+    function animar() {
       if (hecho) return;
       hecho = true;
-      el!.classList.remove('anim-pendiente');
-      el!.classList.add('anim-entrando');
       if (delay) el!.style.animationDelay = `${delay}s`;
+      el!.classList.add('anim-entrando');
       el!.addEventListener(
         'animationend',
-        () => el!.classList.remove('anim-entrando'),
+        () => {
+          el!.classList.remove('anim-entrando');
+          el!.style.animationDelay = '';
+        },
         { once: true },
       );
       limpiar();
     }
 
     function porRect() {
-      const caja = el!.getBoundingClientRect();
-      if (caja.top < window.innerHeight * 0.9 && caja.bottom > 0) mostrar();
+      if (el!.getBoundingClientRect().top < window.innerHeight + MARGEN) animar();
     }
-
-    // La clase la pone el navegador, nunca el servidor.
-    el.classList.add('anim-pendiente');
 
     if ('IntersectionObserver' in window) {
       io = new IntersectionObserver(
         (entradas) => {
-          if (entradas.some((e) => e.isIntersecting)) mostrar();
+          if (entradas.some((e) => e.isIntersecting)) animar();
         },
-        { threshold: 0.15 },
+        { rootMargin: `0px 0px ${MARGEN}px 0px` },
       );
       io.observe(el);
     }
 
+    // Red por si el observer no dispara (pasa en entornos sin compositor).
     window.addEventListener('scroll', porRect, { passive: true });
     window.addEventListener('resize', porRect);
-    const reloj = window.setTimeout(mostrar, 3000);
 
     return limpiar;
   }, [delay]);
