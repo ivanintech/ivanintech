@@ -41,8 +41,9 @@ export default function SobreMiPage() {
               </p>
               <p>
                 Actualmente me centro en desarrollar aplicaciones con <strong className="text-foreground dark:text-gray-200">IA generativa</strong> que resuelvan problemas reales
-                a usuarios y pymes. Proyectos como mi recomendador de libros (FAISS) o el predictor de ictus
-                (redes neuronales, Langchain) nacen de esa vocación por <strong className="text-foreground dark:text-gray-200">generar impacto tangible</strong>.
+                a usuarios y pymes. Proyectos como mi recomendador de libros (embeddings, FAISS y
+                Langchain) o el predictor de ictus
+                (redes neuronales con Scikit-learn) nacen de esa vocación por <strong className="text-foreground dark:text-gray-200">generar impacto tangible</strong>.
                 Soy entusiasta de la <strong className="text-foreground dark:text-gray-200">automatización</strong> y disfruto compartiendo conocimiento:
                 doy charlas sobre IA para todo tipo de públicos y enseño a <strong className="text-foreground dark:text-gray-200">mejorar prompts</strong> para obtener mejores resultados.
               </p>
