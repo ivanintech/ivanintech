@@ -60,7 +60,12 @@ async function getBlogPosts(): Promise<BlogPost[]> {
   const timeoutId = setTimeout(() => controller.abort(), 70000);
   try {
     const res = await fetch(`${API_V1_URL}/blog/?limit=100&status_filter=published`, {
-      cache: "no-store",
+      // El cacheo se declara EN EL FETCH, no solo en la pagina. Con
+      // cache:"no-store" Next marca la ruta entera como dinamica y el
+      // `export const revalidate` de arriba no sirve de nada: verificado en
+      // produccion, seguia devolviendo "cache-control: private, no-cache,
+      // no-store" y TTFB de 3,2 s despues de cambiar el revalidate.
+      next: { revalidate: 600 },
       signal: controller.signal,
     });
     if (!res.ok) {
