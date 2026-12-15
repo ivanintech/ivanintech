@@ -34,7 +34,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setToken(storedToken);
       apiFetchCurrentUser(storedToken)
         .then(fetchedUser => {
-          console.log("Usuario obtenido de apiFetchCurrentUser:", fetchedUser); 
+          // Sin console.log: esto corre en el navegador del visitante y dejaba
+          // sus datos de sesion impresos en la consola.
           setUser(fetchedUser);
         })
         .catch((err) => { 
@@ -45,7 +46,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         })
         .finally(() => setIsLoading(false));
     } else {
-      console.log("No se encontró authToken en localStorage."); 
+      // Sin sesion guardada: es el caso normal de un visitante nuevo. 
       setIsLoading(false);
     }
   }, []);

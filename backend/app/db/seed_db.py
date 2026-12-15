@@ -268,22 +268,28 @@ async def sync_model(db: "AsyncSession", model_name: str, data_list: List[Dict[s
     """Generic function to sync data for a single model by adding items that do not exist."""
     logger.info(f"--- [SYNC] Synchronizing data for table: {model_name}...")
     Model = get_model_by_name(model_name)
-    stmt = select(Model)
-    result = await db.execute(stmt)
-    existing_items_list = result.scalars().all()
 
-    # Determine the unique key for the model
+    # Solo la columna clave, no las entidades enteras: aqui se compara un id y
+    # nada mas, y con initial_data.py de 334 KB traer todos los objetos ORM de
+    # todas las tablas en cada arranque era puro desperdicio de memoria y tiempo.
     if model_name == "news_items":
         unique_key_name = "url"
-        existing_items = {str(item.url): item for item in existing_items_list if item.url}
-        data_by_id = {str(item['url']): item for item in data_list if 'url' in item}
+        columna = getattr(Model, "url")
     elif model_name == "blog_posts":
         unique_key_name = "slug"
-        existing_items = {str(item.slug): item for item in existing_items_list if item.slug}
-        data_by_id = {str(item['slug']): item for item in data_list if 'slug' in item}
+        columna = getattr(Model, "slug")
     else:
         unique_key_name = "id"
-        existing_items = {str(item.id): item for item in existing_items_list}
+        columna = getattr(Model, "id")
+
+    result = await db.execute(select(columna))
+    existing_items = {str(v): v for v in result.scalars().all() if v is not None}
+
+    if model_name == "news_items":
+        data_by_id = {str(item['url']): item for item in data_list if 'url' in item}
+    elif model_name == "blog_posts":
+        data_by_id = {str(item['slug']): item for item in data_list if 'slug' in item}
+    else:
         data_by_id = {str(item['id']): item for item in data_list if 'id' in item}
 
     logger.info(f"--- [SYNC] Found {len(existing_items)} existing items in DB for {model_name} using key '{unique_key_name}'.")

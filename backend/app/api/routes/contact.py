@@ -3,6 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 import logging
 
+logger = logging.getLogger(__name__)
+
 from app.schemas.contact import ContactForm, ContactResponse
 # from app.db.models.contact import ContactMessage # No longer used directly here
 from app.api import deps  # Standardized dependency import
@@ -70,9 +72,7 @@ async def submit_contact_form(
         return ContactResponse(message="Message received successfully.")
 
     except Exception as e:
-        # db.rollback() # Rollback should be handled within CRUD if necessary or here if creation fails
-        print(f"Error in contact submission route: {e}")
-        # We could log the full error 'e' here
+        logger.error(f"Error in contact submission route: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail="There was an error processing your message. Please try again later."

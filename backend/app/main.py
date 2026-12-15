@@ -15,6 +15,7 @@ from fastapi.routing import APIRoute
 from starlette.routing import Mount
 from starlette.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
@@ -26,6 +27,7 @@ from app.api.main import api_router
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.db import seed_db, base  # noqa: F401
+from app.db.models.user import User
 # Radar de outliers de YouTube sustituye al agregador RSS/GNews (Gemini suspendida).
 from app.services.radar_news_service import fetch_and_store_news
 from app.core.ratelimit import limiter
@@ -131,25 +133,47 @@ async def lifespan(app: FastAPI):
         logger.info("[dev] DISABLE_BACKGROUND_JOBS=1: radar y jobs desactivados.")
 
     # --- Database Seeding ---
-    # This is the main part: we call our seed_data function to populate the DB.
+    # Sembrar recorre TODAS las tablas y compara en memoria contra
+    # initial_data.py (334 KB): en cada arranque son segundos que el servidor
+    # pasa sin atender a nadie. Render apaga la instancia cuando no hay trafico,
+    # asi que eso se paga en la primera visita del dia.
+    #
+    # Ahora: si la base ya tiene datos, se siembra EN SEGUNDO PLANO y el
+    # servidor empieza a responder de inmediato; el seed solo anade lo que falte
+    # y la base ya estaba bien. Si la base esta vacia (primer arranque), si se
+    # hace antes de servir, porque si no las primeras peticiones verian 404.
     logger.info("Checking and seeding database with initial data...")
+
+    async def _sembrar() -> None:
+        async with AsyncSessionLocal() as db:
+            try:
+                if settings.RUN_DB_RESET_ON_STARTUP:
+                    await seed_db.clean_database(db)
+                await seed_db.seed_data(db)
+                logger.info("Database seeding process completed.")
+            except Exception as e:
+                logger.error(f"Error during database seed: {e}", exc_info=True)
+
+    async def _base_poblada() -> bool:
+        try:
+            async with AsyncSessionLocal() as db:
+                total = await db.scalar(select(func.count()).select_from(User))
+            return bool(total)
+        except Exception as e:
+            # Si no se puede comprobar, se asume vacia y se siembra de forma
+            # bloqueante: mejor arrancar lento que arrancar sin datos.
+            logger.warning(f"[seed] no se pudo comprobar si la base tiene datos: {e}")
+            return False
+
     if settings.RUN_DB_RESET_ON_STARTUP:
         logger.warning("--- RUN_DB_RESET_ON_STARTUP is TRUE: Cleaning database before seeding. ---")
-        async with AsyncSessionLocal() as db:
-            try:
-                await seed_db.clean_database(db)
-                await seed_db.seed_data(db)
-                logger.info("Database reset and seeding process completed.")
-            except Exception as e:
-                logger.error(f"Error during database reset and seed: {e}", exc_info=True)
+        await _sembrar()
+    elif await _base_poblada():
+        asyncio.create_task(_sembrar())
+        logger.info("[seed] base ya poblada: sincronizacion en segundo plano, el arranque no espera.")
     else:
-        logger.info("--- RUN_DB_RESET_ON_STARTUP is FALSE: Synchronizing database without cleaning. ---")
-        async with AsyncSessionLocal() as db:
-            try:
-                await seed_db.seed_data(db)
-                logger.info("Database synchronization process completed.")
-            except Exception as e:
-                logger.error(f"Error during database synchronization: {e}", exc_info=True)
+        logger.info("[seed] base vacia: sembrando antes de servir.")
+        await _sembrar()
 
     # --- Initial Background Tasks ---
     if jobs_on:

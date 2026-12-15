@@ -94,9 +94,9 @@ class Settings(BaseSettings):
             # Convertir a formato URI compatible con Windows/Linux
             sqlite_url_path = sqlite_path.as_uri().replace("file:///","").replace("\\\\\\\\", "/")
             final_url = f"sqlite+aiosqlite:///{sqlite_url_path}"
-            print("---" * 20)
-            print(f"CONECTANDO A LA BASE DE DATOS EN: {final_url}")
-            print("---" * 20)
+            # Ruta de la BD SQLite de desarrollo. No se imprime: esto corre en
+            # cada import y ensuciaba los logs (y la URL completa lleva la ruta
+            # del proyecto). Para depurar, logger.debug.
             return final_url
 
     MAIL_USERNAME: str | None = None

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Generator
 from typing import Annotated
 
@@ -13,6 +14,8 @@ from app.db.session import get_db
 from app.schemas.user import User
 from app.schemas.token import TokenPayload
 from app.crud import crud_user
+
+logger = logging.getLogger(__name__)
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -31,7 +34,9 @@ async def get_current_user(session: SessionDep, token: TokenDep) -> User:
         )
         token_data = TokenPayload(**payload)
     except (JWTError, ValidationError) as e:
-        print(f"Error decoding token: {e}")
+        # Un token caducado o invalido es flujo normal (visitante sin sesion,
+        # bot): a debug y sin traza, no a los logs de Render.
+        logger.debug(f"Error decoding token: {e}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Could not validate credentials",

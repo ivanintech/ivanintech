@@ -50,12 +50,8 @@ SyncSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=sync_eng
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency to get an asynchronous database session."""
-    logger.info("--- [get_db] Intentando obtener sesión DB --- ") # LOG AÑADIDO
     async with AsyncSessionLocal() as session:
-        logger.info("--- [get_db] Sesión DB obtenida --- ") # LOG AÑADIDO
         try:
-            # Log antes de entregar la sesión
-            print(f"[get_db] Sesión creada ({type(session)}), bind: {session.bind}") 
             yield session
             logger.debug("--- [get_db] Sesión DB yielded --- ") # LOG AÑADIDO (DEBUG)
         except Exception as e:
