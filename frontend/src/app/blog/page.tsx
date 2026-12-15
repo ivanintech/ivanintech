@@ -7,11 +7,17 @@ import BlogClient from "./BlogClient";
 import { API_V1_URL } from "@/lib/api-client";
 import type { BlogPost } from "@/types";
 
-// La lista debe renderizarse en servidor en cada petición (o casi): si se
-// prerenderiza en build, y en build el backend no responde, queda cacheada
-// VACÍA durante el revalidate y el blog sale sin posts en el HTML.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Se regenera cada 10 minutos en lugar de en cada petición.
+//
+// Antes: force-dynamic + revalidate = 0 obligaba a Next a reconstruir la página
+// y volver a llamar al backend en CADA visita. Medido en producción: TTFB de
+// 1,79 s en /blog frente a 0,39 s en la home, seis veces más. Era la causa
+// principal de que cambiar de pestaña se sintiera lento.
+//
+// El motivo que justificaba force-dynamic (que el build cachease la lista vacía
+// si el backend no responde durante el build) ya está cubierto: BlogClient
+// reintenta la carga desde el navegador cuando recibe initialPosts vacío.
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   // El layout raíz ya añade "| Iván In Tech" (title.template): aquí sólo el nombre de página.

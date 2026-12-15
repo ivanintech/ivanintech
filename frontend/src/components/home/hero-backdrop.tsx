@@ -20,8 +20,11 @@
 
 const ANCHO = 1000;
 const ALTO = 700;
-const NUM_NODOS = 54;
-const DISTANCIA_MAX = 165;
+// 38 nodos en vez de 54: con las distancias que salen, el dibujo se lee igual y
+// hay un 30% menos de figuras. Cada figura se serializa dos veces (atributos
+// SVG en el HTML + payload RSC para hidratar), asi que aqui cada nodo cuenta doble.
+const NUM_NODOS = 38;
+const DISTANCIA_MAX = 185;
 
 // Congruencial lineal: determinista y suficiente para repartir puntos.
 function generador(semilla: number) {
@@ -34,10 +37,15 @@ function generador(semilla: number) {
 
 const azar = generador(20261210);
 
+// Coordenadas con UN decimal. Sin redondear salian 15 decimales por atributo
+// ("494.38965187231586") y eso solo ya eran decenas de KB entre los dos
+// payloads. A un decimal el SVG es indistinguible y el HTML baja en picado.
+const redondear = (n: number) => Math.round(n * 10) / 10;
+
 const nodos = Array.from({ length: NUM_NODOS }, () => ({
-  x: azar() * ANCHO,
-  y: azar() * ALTO,
-  r: 1.1 + azar() * 2.3,
+  x: redondear(azar() * ANCHO),
+  y: redondear(azar() * ALTO),
+  r: redondear(1.1 + azar() * 2.3),
 }));
 
 const aristas: { x1: number; y1: number; x2: number; y2: number; grosor: number }[] = [];
@@ -53,7 +61,7 @@ for (let i = 0; i < nodos.length; i++) {
         y1: nodos[i].y,
         x2: nodos[j].x,
         y2: nodos[j].y,
-        grosor: 1 - distancia / DISTANCIA_MAX,
+        grosor: redondear(1 - distancia / DISTANCIA_MAX),
       });
     }
   }
