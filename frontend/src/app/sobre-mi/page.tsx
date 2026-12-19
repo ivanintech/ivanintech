@@ -1,8 +1,23 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link'; // Importar Link para botones
 import { AnimatedSection } from '@/components/animated-section'; // Importar para animación
 import { FaBrain, FaCode, FaCube, FaChartLine, FaRobot, FaBolt } from 'react-icons/fa'; // Añadir más iconos
 import { PersonalCarousel } from '@/components/personal-carousel'; // Importar carrusel
+import { LanguageSwitch } from '@/components/layout/language-switch';
+
+// Espanol canonico; /en/sobre-mi es su espejo en ingles. El hreflang evita que
+// Google lo lea como contenido duplicado.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: 'https://ivanintech.com/sobre-mi',
+    languages: {
+      es: 'https://ivanintech.com/sobre-mi',
+      en: 'https://ivanintech.com/en/sobre-mi',
+      'x-default': 'https://ivanintech.com/sobre-mi',
+    },
+  },
+};
 
 // Componente para Skill Card
 const SkillCard = ({ icon: Icon, title, description }: { icon: React.ElementType, title: string, description: string }) => (
@@ -18,6 +33,9 @@ export default function SobreMiPage() {
     <div className="container mx-auto px-4 py-16 md:py-24 space-y-24 md:space-y-32">
       {/* Sección Principal Bio + Imagen Perfil */}
       <AnimatedSection>
+        <div className="flex justify-end mb-4">
+          <LanguageSwitch actual="es" rutaEs="/sobre-mi" rutaEn="/en/sobre-mi" />
+        </div>
         <h1 className="text-center mb-16">Sobre Iván In Tech</h1>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-16 items-center">
           <div className="md:col-span-1 flex justify-center">

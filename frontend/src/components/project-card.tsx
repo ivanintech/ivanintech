@@ -18,13 +18,42 @@ interface ProjectCardProps {
   project: Project;
   onToggleFeatured?: (projectId: string) => void;
   isSuperuser?: boolean;
+  /** Idioma del texto propio de la tarjeta (no traduce los datos del backend). */
+  idioma?: 'es' | 'en';
 }
+
+const TEXTOS = {
+  es: {
+    tecnologias: 'Tecnologías:',
+    sinDescripcion: 'Sin descripción disponible.',
+    verGithub: 'Ver en GitHub',
+    verVivo: 'Ver en vivo',
+    altVideo: (title: string) => `Animación de ${title}`,
+    altImagen: (title: string) => `Imagen de ${title}`,
+    ariaLive: (title: string) => `Ver ${title} en vivo`,
+    destacar: 'Destacar proyecto',
+    quitar: 'Quitar de destacados',
+  },
+  en: {
+    tecnologias: 'Tech stack:',
+    sinDescripcion: 'No description available.',
+    verGithub: 'View on GitHub',
+    verVivo: 'View live',
+    altVideo: (title: string) => `Animation of ${title}`,
+    altImagen: (title: string) => `Image of ${title}`,
+    ariaLive: (title: string) => `View ${title} live`,
+    destacar: 'Feature project',
+    quitar: 'Remove from featured',
+  },
+} as const;
 
 export function ProjectCard({
   project,
   onToggleFeatured,
   isSuperuser,
+  idioma = 'es',
 }: ProjectCardProps) {
+  const t = TEXTOS[idioma];
   const {
     id,
     title,
@@ -81,7 +110,7 @@ export function ProjectCard({
           {isSuperuser && onToggleFeatured && (
             <button
               onClick={handlePinClick}
-              title={is_featured ? "Quitar de destacados" : "Destacar proyecto"}
+              title={is_featured ? t.quitar : t.destacar}
               className={`p-1 rounded-full transition-colors duration-200 
                           ${
                             is_featured
@@ -99,7 +128,7 @@ export function ProjectCard({
             isGif ? (
               <Image
                 src={videoSrc}
-                alt={`Animación de ${title}`}
+                alt={t.altVideo(title)}
                 fill
                 className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -109,14 +138,14 @@ export function ProjectCard({
               <LazyVideo
                 src={videoSrc}
                 poster={posterFor(videoSrc)}
-                title={`Animación de ${title}`}
+                title={t.altVideo(title)}
                 className="object-cover w-full h-full transition-transform duration-500 ease-in-out group-hover:scale-110"
               />
             )
           ) : imgSrc ? (
             <Image
               src={imgSrc}
-              alt={`Imagen de ${title}`}
+              alt={t.altImagen(title)}
               fill
               className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -130,7 +159,7 @@ export function ProjectCard({
       </CardHeader>
       <CardContent className="flex-grow pb-3">
         <p className="text-sm text-muted-foreground line-clamp-3">
-          {description || "Sin descripción disponible."}
+          {description || t.sinDescripcion}
         </p>
       </CardContent>
       {/* <Separator className="my-0" /> */}
@@ -138,7 +167,7 @@ export function ProjectCard({
         {technologies && technologies.length > 0 && (
           <div className="mb-3">
             <h4 className="text-xs font-semibold mb-1.5 text-muted-foreground uppercase tracking-wider">
-              Tecnologías:
+              {t.tecnologias}
             </h4>
             <div className="flex flex-wrap gap-1.5">
               {technologies.map((tech: string) => (
@@ -156,7 +185,7 @@ export function ProjectCard({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`GitHub repository for ${title}`}
-              title="Ver en GitHub"
+              title={t.verGithub}
             >
               <FaGithub className="h-5 w-5 text-muted-foreground hover:text-foreground transition-colors" />
             </Link>
@@ -166,8 +195,8 @@ export function ProjectCard({
               href={liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Ver ${title} en vivo`}
-              title="Ver en vivo"
+              aria-label={t.ariaLive(title)}
+              title={t.verVivo}
             >
               <FaExternalLinkAlt className="h-5 w-5 text-muted-foreground hover:text-foreground transition-colors" />
             </Link>

@@ -14,8 +14,39 @@
 // regiones como hijos directos y un unico enlace con nombre corto (el titulo),
 // estirando su area clicable con ::after en vez de anidar todo el texto dentro
 // del enlace.
-import { PROYECTOS_IMMERSIA, RESUMEN_IMMERSIA } from '@/lib/immersia';
+//
+// Idioma: el componente es el mismo para /portfolio y /en/portfolio. El texto
+// propio (cabecera y etiquetas) sale de TEXTOS y las fichas de cada proyecto de
+// lib/immersia (campo `en`). Por defecto, espanol: asi /portfolio no cambia.
+import { PROYECTOS_IMMERSIA, RESUMEN_IMMERSIA, type SectorImmersia } from '@/lib/immersia';
 import { ArrowUpRight, User } from 'lucide-react';
+
+type Idioma = 'es' | 'en';
+
+const TEXTOS = {
+  es: {
+    eyebrow: 'En empresa',
+    titulo: 'Gemelos digitales en IMMERSIA',
+    resumen: (rol: string, periodo: string, solo: number, total: number) =>
+      `Más de cuatro años como ${rol} (${periodo}). Primer ingeniero técnico del producto; ${solo} de estos ${total} los llevé yo solo.`,
+    solitario: 'En solitario',
+  },
+  en: {
+    eyebrow: 'In industry',
+    titulo: 'Digital twins at IMMERSIA',
+    resumen: (rol: string, periodo: string, solo: number, total: number) =>
+      `Over four years as ${rol} (${periodo}). First technical engineer on the product; I took ${solo} of these ${total} on my own.`,
+    solitario: 'Solo',
+  },
+} as const;
+
+const SECTOR_EN: Record<SectorImmersia, string> = {
+  Industria: 'Industry',
+  AECO: 'AECO',
+  Educación: 'Education',
+  'I+D': 'R&D',
+  Media: 'Media',
+};
 
 /** El caso de exito se llama igual que el fichero de imagen. */
 function imagenDe(url: string): string {
@@ -23,7 +54,17 @@ function imagenDe(url: string): string {
   return `/img/immersia/${slug}.jpg`;
 }
 
-function TarjetaImmersia({ p }: { p: (typeof PROYECTOS_IMMERSIA)[number] }) {
+function TarjetaImmersia({
+  p,
+  idioma,
+}: {
+  p: (typeof PROYECTOS_IMMERSIA)[number];
+  idioma: Idioma;
+}) {
+  const t = TEXTOS[idioma];
+  const aportacion = idioma === 'en' ? (p.en?.aportacion ?? p.aportacion) : p.aportacion;
+  const matiz = idioma === 'en' ? (p.en?.matiz ?? p.matiz) : p.matiz;
+
   return (
     <article className="group relative flex gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/50">
       <img
@@ -51,45 +92,54 @@ function TarjetaImmersia({ p }: { p: (typeof PROYECTOS_IMMERSIA)[number] }) {
           <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
         </div>
 
-        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{p.aportacion}</p>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{aportacion}</p>
 
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
           <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-            {p.sector}
+            {idioma === 'en' ? SECTOR_EN[p.sector] : p.sector}
           </span>
           {p.solitario && (
             <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">
               <User className="h-2.5 w-2.5" />
-              En solitario
+              {t.solitario}
             </span>
           )}
-          {p.matiz && <span className="text-[10px] italic text-muted-foreground/80">{p.matiz}</span>}
+          {matiz && (
+            <span className="text-[10px] italic text-muted-foreground/80">{matiz}</span>
+          )}
         </div>
       </div>
     </article>
   );
 }
 
-export function SeccionImmersia() {
+export function SeccionImmersia({ idioma = 'es' }: { idioma?: Idioma }) {
+  const t = TEXTOS[idioma];
+  const periodo =
+    idioma === 'en' ? RESUMEN_IMMERSIA.periodoEn : RESUMEN_IMMERSIA.periodo;
+
   return (
     <section className="rounded-xl border border-border bg-muted/30 p-5 md:p-6">
       <header className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          En empresa
+          {t.eyebrow}
         </p>
         <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-foreground md:text-2xl">
-          Gemelos digitales en IMMERSIA
+          {t.titulo}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Más de cuatro años como {RESUMEN_IMMERSIA.rol} ({RESUMEN_IMMERSIA.periodo}).
-          Primer ingeniero técnico del producto; {RESUMEN_IMMERSIA.enSolitario} de estos{' '}
-          {RESUMEN_IMMERSIA.total} los llevé yo solo.
+          {t.resumen(
+            RESUMEN_IMMERSIA.rol,
+            periodo,
+            RESUMEN_IMMERSIA.enSolitario,
+            RESUMEN_IMMERSIA.total,
+          )}
         </p>
       </header>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {PROYECTOS_IMMERSIA.map((p) => (
-          <TarjetaImmersia key={p.nombre} p={p} />
+          <TarjetaImmersia key={p.nombre} p={p} idioma={idioma} />
         ))}
       </div>
     </section>

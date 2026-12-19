@@ -9,9 +9,39 @@ import { API_V1_URL } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { getProjectsApi, ordenarProyectos } from '@/lib/projects';
 
+type Idioma = 'es' | 'en';
+
+/** Copia de la parte cliente. El espanol es el valor por defecto: /portfolio no cambia. */
+const TEXTOS = {
+  es: {
+    propios: 'Proyectos propios',
+    propiosSub: 'De la idea al despliegue, fuera del trabajo.',
+    otros: 'Otros proyectos',
+    vacio: 'No hay proyectos disponibles en este momento.',
+    errorDesconocido: 'Error desconocido al cargar los proyectos.',
+    sesion: 'Acción no permitida. Debes iniciar sesión.',
+    destacado: 'Error al cambiar el estado destacado',
+    destacadoPrefijo: 'Error al cambiar el estado: ',
+    desconocido: 'desconocido',
+  },
+  en: {
+    propios: 'My own projects',
+    propiosSub: 'From idea to deployment, outside of work.',
+    otros: 'Other projects',
+    vacio: 'No projects available right now.',
+    errorDesconocido: 'Unknown error while loading projects.',
+    sesion: 'Not allowed. You need to sign in.',
+    destacado: 'Could not change the featured state',
+    destacadoPrefijo: 'Could not change the featured state: ',
+    desconocido: 'unknown',
+  },
+} as const;
+
 interface Props {
   /** Proyectos ya renderizados por el servidor. Si llegan, no hay esqueleto. */
   initialProjects: Project[];
+  /** Idioma de los textos de la interfaz. Por defecto, espanol. */
+  idioma?: Idioma;
 }
 
 /**
@@ -25,8 +55,12 @@ interface Props {
  *
  * Aqui queda useAuth (para el boton de destacar) y el reintento por si el
  * servidor vino sin datos (backend caido durante el build o la revalidacion).
+ *
+ * Se reutiliza tal cual en /en/portfolio: `idioma` solo cambia las etiquetas,
+ * no la logica ni los estilos.
  */
-export function PortfolioClient({ initialProjects }: Props) {
+export function PortfolioClient({ initialProjects, idioma = 'es' }: Props) {
+  const t = TEXTOS[idioma];
   const [allProjects, setAllProjects] = useState<Project[]>(initialProjects);
   const [isLoading, setIsLoading] = useState(initialProjects.length === 0);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +73,11 @@ export function PortfolioClient({ initialProjects }: Props) {
     try {
       setAllProjects(await getProjectsApi());
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error desconocido al cargar los proyectos.');
+      setError(err instanceof Error ? err.message : TEXTOS[idioma].errorDesconocido);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [idioma]);
 
   // Solo si el servidor no trajo nada: si trajo, no se pide otra vez.
   useEffect(() => {
@@ -52,7 +86,7 @@ export function PortfolioClient({ initialProjects }: Props) {
 
   const handleToggleFeatured = async (projectId: string) => {
     if (!token) {
-      setError('Acción no permitida. Debes iniciar sesión.');
+      setError(t.sesion);
       return;
     }
     try {
@@ -63,14 +97,14 @@ export function PortfolioClient({ initialProjects }: Props) {
       if (!res.ok) {
         const errorData = await res
           .json()
-          .catch(() => ({ detail: 'Error al cambiar el estado destacado' }));
+          .catch(() => ({ detail: t.destacado }));
         throw new Error(errorData.detail || `Error ${res.status}`);
       }
       await fetchProjects();
     } catch (err: unknown) {
       console.error('Error al alternar el estado destacado:', err);
       alert(
-        `Error al cambiar el estado: ${err instanceof Error ? err.message : 'desconocido'}`,
+        `${t.destacadoPrefijo}${err instanceof Error ? err.message : t.desconocido}`,
       );
     }
   };
@@ -92,11 +126,7 @@ export function PortfolioClient({ initialProjects }: Props) {
   const { total, propios, otros } = ordenarProyectos(allProjects);
 
   if (total === 0) {
-    return (
-      <p className="text-center text-muted-foreground">
-        No hay proyectos disponibles en este momento.
-      </p>
-    );
+    return <p className="text-center text-muted-foreground">{t.vacio}</p>;
   }
 
   return (
@@ -106,10 +136,8 @@ export function PortfolioClient({ initialProjects }: Props) {
           de la vista. */}
       {propios.length > 0 && (
         <section>
-          <h2 className="text-xl font-semibold md:text-2xl">Proyectos propios</h2>
-          <p className="mt-1 mb-5 text-sm text-muted-foreground">
-            De la idea al despliegue, fuera del trabajo.
-          </p>
+          <h2 className="text-xl font-semibold md:text-2xl">{t.propios}</h2>
+          <p className="mt-1 mb-5 text-sm text-muted-foreground">{t.propiosSub}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {propios.map((project) => (
               <ProjectCard
@@ -117,17 +145,18 @@ export function PortfolioClient({ initialProjects }: Props) {
                 project={project}
                 onToggleFeatured={handleToggleFeatured}
                 isSuperuser={isSuperuser}
+                idioma={idioma}
               />
             ))}
           </div>
         </section>
       )}
 
-      <SeccionImmersia />
+      <SeccionImmersia idioma={idioma} />
 
       {otros.length > 0 && (
         <section>
-          <h2 className="text-2xl font-semibold mb-6">Otros proyectos</h2>
+          <h2 className="text-2xl font-semibold mb-6">{t.otros}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {otros.map((project) => (
               <ProjectCard
@@ -135,6 +164,7 @@ export function PortfolioClient({ initialProjects }: Props) {
                 project={project}
                 onToggleFeatured={handleToggleFeatured}
                 isSuperuser={isSuperuser}
+                idioma={idioma}
               />
             ))}
           </div>

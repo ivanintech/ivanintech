@@ -63,8 +63,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       alternates: { languages: { es: BASE_URL, en: `${BASE_URL}/en` } },
     },
-    { url: `${BASE_URL}/portfolio`, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${BASE_URL}/sobre-mi`, changeFrequency: "monthly", priority: 0.8 },
+    {
+      url: `${BASE_URL}/portfolio`,
+      changeFrequency: "monthly",
+      priority: 0.9,
+      alternates: {
+        languages: { es: `${BASE_URL}/portfolio`, en: `${BASE_URL}/en/portfolio` },
+      },
+    },
+    {
+      url: `${BASE_URL}/sobre-mi`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: {
+        languages: { es: `${BASE_URL}/sobre-mi`, en: `${BASE_URL}/en/sobre-mi` },
+      },
+    },
+    {
+      // Espejos en ingles de portfolio y sobre-mi: mismo patron que /en.
+      url: `${BASE_URL}/en/portfolio`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: {
+        languages: { es: `${BASE_URL}/portfolio`, en: `${BASE_URL}/en/portfolio` },
+      },
+    },
+    {
+      url: `${BASE_URL}/en/sobre-mi`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+      alternates: {
+        languages: { es: `${BASE_URL}/sobre-mi`, en: `${BASE_URL}/en/sobre-mi` },
+      },
+    },
     {
       url: `${BASE_URL}/en/noticias`,
       changeFrequency: "daily",
